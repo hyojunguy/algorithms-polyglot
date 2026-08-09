@@ -176,6 +176,15 @@ def b_warehouse_pack(rng: random.Random) -> dict[str, dict]:
         "edge-sparse-cat-ids": {"items": [[1, 4, 900], [2, 9, 5], [1, 4, 900]],
                                 "capacity": 3},
         "edge-zero-value": {"items": [[1, 0, 0], [2, 0, 1]], "capacity": 5},
+        # A free item sitting at an index BEFORE the one that carries the value.
+        # Optimal sets are [3], [1,3] and [3,4] — all value 5 — so the answer is
+        # [1,3]. An implementation that decides each category once, preferring to
+        # skip it, commits to [3] and never revisits index 1. Found by an
+        # implementer's own fuzzer, not by this suite: every shipped vector put its
+        # free items after the valuable one, so nothing exercised the direction.
+        "trap-free-item-earlier": {
+            "items": [[6, 1, 0], [2, 0, 0], [5, 0, 0], [1, 5, 2], [2, 0, 0]],
+            "capacity": 5},
         "rand-small-s1": {"items": items(25, 5), "capacity": 60},
         "rand-mid-s2": {"items": items(600, 40), "capacity": 2000},
     }
