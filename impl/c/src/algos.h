@@ -45,5 +45,6 @@ void register_graph(AlgoEntry *out, size_t *count);
 void register_shortest_path(AlgoEntry *out, size_t *count);
 void register_mst(AlgoEntry *out, size_t *count);
 void register_flow(AlgoEntry *out, size_t *count);
+void register_reauthored(AlgoEntry *out, size_t *count);
 
 #endif /* ALGOS_H */
