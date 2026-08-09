@@ -9,7 +9,7 @@
 #include "common.h"
 #include "json.h"
 
-#define MAX_ALGOS 32
+#define MAX_ALGOS 48
 
 static AlgoEntry g_table[MAX_ALGOS];
 static size_t g_table_count = 0;
@@ -24,6 +24,7 @@ static void build_table(void) {
     register_shortest_path(g_table, &g_table_count);
     register_mst(g_table, &g_table_count);
     register_flow(g_table, &g_table_count);
+    register_reauthored(g_table, &g_table_count);
 }
 
 static const AlgoEntry *find_algo(const char *id) {
