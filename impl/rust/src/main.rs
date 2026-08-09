@@ -5,9 +5,17 @@ mod dp;
 mod flow;
 mod graph;
 mod greedy;
+mod kiln_schedule;
+mod ledger_merge;
 mod mst;
+mod ribbon_cut;
 mod shortest_path;
+mod signal_decay;
 mod sorting;
+mod tower_shadow;
+mod transfer_fare;
+mod typeset_lines;
+mod warehouse_pack;
 
 use common::{as_str, get, AlgoError, Out};
 use serde_json::Value;
@@ -41,6 +49,14 @@ const ALGO_IDS: &[&str] = &[
     "kruskal",
     "prim",
     "edmonds-karp",
+    "p-tower-shadow",
+    "p-ribbon-cut",
+    "p-signal-decay",
+    "p-ledger-merge",
+    "p-kiln-schedule",
+    "p-warehouse-pack",
+    "p-transfer-fare",
+    "p-typeset-lines",
 ];
 
 struct Args {
@@ -155,6 +171,14 @@ fn dispatch(
         "kruskal" => mst::kruskal(input, warmup, repeat),
         "prim" => mst::prim(input, warmup, repeat),
         "edmonds-karp" => flow::edmonds_karp(input, warmup, repeat),
+        "p-tower-shadow" => tower_shadow::tower_shadow(input, warmup, repeat),
+        "p-ribbon-cut" => ribbon_cut::ribbon_cut(input, warmup, repeat),
+        "p-signal-decay" => signal_decay::signal_decay(input, warmup, repeat),
+        "p-ledger-merge" => ledger_merge::ledger_merge(input, warmup, repeat),
+        "p-kiln-schedule" => kiln_schedule::kiln_schedule(input, warmup, repeat),
+        "p-warehouse-pack" => warehouse_pack::warehouse_pack(input, warmup, repeat),
+        "p-transfer-fare" => transfer_fare::transfer_fare(input, warmup, repeat),
+        "p-typeset-lines" => typeset_lines::typeset_lines(input, warmup, repeat),
         _ => unreachable!("algo id was validated against ALGO_IDS before dispatch"),
     }
 }
