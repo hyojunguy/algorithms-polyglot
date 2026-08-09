@@ -79,11 +79,20 @@ def startup_cost_ns(lang: str) -> int:
     return int(statistics.median(times))
 
 
-def run(lang: str, algo: str, vec: Path, repeat: int, warmup: int) -> dict[str, Any]:
+def run(lang: str, algo: str, vec: Path, repeat: int, warmup: int,
+        timeout_s: int) -> dict[str, Any]:
     cmd = RUNNERS[lang] + ["--algo", algo, "--input", str(vec),
                            "--repeat", str(repeat), "--warmup", str(warmup)]
     t0 = time.perf_counter_ns()
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        # A cell that cannot finish inside the budget is DATA, not a crash. Letting the
+        # exception escape once cost six algorithms' worth of completed measurements:
+        # the run died at cell 7 of 26 and nothing reached latest.json. A slow language
+        # at a large size is exactly what a benchmark is supposed to show, so record it
+        # and keep going. The chart renders this as a censored point, never as a zero.
+        return {"timeout_s": timeout_s}
     wall = time.perf_counter_ns() - t0
     if p.returncode != 0:
         return {"error": f"exit {p.returncode}: {(p.stderr or '')[:200]}"}
@@ -102,6 +111,9 @@ def main() -> int:
     ap.add_argument("--repeat", type=int, default=7)
     ap.add_argument("--warmup", type=int, default=3)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--timeout", type=int, default=120,
+                    help="per-cell budget in seconds; over it the cell is recorded as a "
+                         "timeout instead of killing the run")
     args = ap.parse_args()
 
     langs = [l for l in args.lang if available(l)]
@@ -117,11 +129,21 @@ def main() -> int:
                            "excluded": missing, "results": []}
     out["startup_ns"] = {l: startup_cost_ns(l) for l in langs}
 
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    dest = Path(args.out) if args.out else RESULTS / "latest.json"
+
+    def flush() -> None:
+        # After every algorithm, not once at the end. Measurements cannot be regenerated
+        # from a seed the way inputs can, so an hour of completed cells must survive
+        # whatever kills the process next — timeout, Ctrl-C, a closed laptop.
+        dest.write_text(json.dumps(out, indent=2), encoding="utf-8")
+
     for algo in ids:
         for vec in sorted((BENCH_IN / algo).glob("*.json")) if (BENCH_IN / algo).exists() else []:
             row: dict[str, Any] = {"algo": algo, "case": vec.stem, "by_lang": {}}
             for lang in langs:
-                row["by_lang"][lang] = run(lang, algo, vec, args.repeat, args.warmup)
+                row["by_lang"][lang] = run(lang, algo, vec, args.repeat, args.warmup,
+                                           args.timeout)
             best = min((v["median_ns"] for v in row["by_lang"].values()
                         if "median_ns" in v), default=None)
             if best:
@@ -129,15 +151,18 @@ def main() -> int:
                     if "median_ns" in v:
                         v["relative"] = round(v["median_ns"] / best, 2)
             out["results"].append(row)
-            summary = "  ".join(
-                f"{l}={v.get('median_ns', 0)/1e6:.2f}ms" if "median_ns" in v else f"{l}=ERR"
-                for l, v in row["by_lang"].items())
-            print(f"{algo}/{vec.stem}: {summary}")
 
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    dest = Path(args.out) if args.out else RESULTS / "latest.json"
-    dest.write_text(json.dumps(out, indent=2), encoding="utf-8")
-    print(f"\nwrote {dest.relative_to(REPO)}  ({len(out['results'])} cases)")
+            def cell(v: dict[str, Any]) -> str:
+                if "median_ns" in v:
+                    return f"{v['median_ns']/1e6:.2f}ms"
+                return f">{v['timeout_s']}s" if "timeout_s" in v else "ERR"
+            print(f"{algo}/{vec.stem}: " +
+                  "  ".join(f"{l}={cell(v)}" for l, v in row["by_lang"].items()))
+        flush()
+
+    flush()
+    shown = dest.relative_to(REPO) if dest.is_relative_to(REPO) else dest
+    print(f"\nwrote {shown}  ({len(out['results'])} cases)")
     return 0
 
 

@@ -60,10 +60,20 @@ def build(algo: str, n: int, rng: random.Random) -> dict[str, Any] | None:
         return {"base": rng.randrange(2, 10**9), "exp": n, "mod": 2147483629}
     if algo == "n-queens":
         return {"n": n}
-    if algo == "subset-sum-backtracking" or algo == "subset-sum-dp":
+    if algo == "subset-sum-backtracking":
+        # Wide, near-distinct values: few subsets collide, so pruning rarely gets a lucky
+        # early hit and the search actually has to explore. Cost here is exponential in n
+        # (ladder tops out at 24), and the magnitude of the values does not enter it.
         a = [rng.randrange(1, 10**6) for _ in range(n)]
-        # Target near half the total: the hardest region for both search and DP, and
-        # the one where a lucky early hit is least likely to end the run.
+        return {"a": a, "target": sum(a) // 2}
+    if algo == "subset-sum-dp":
+        # Deliberately NOT the same input as backtracking above, even though the two
+        # solve the same problem. The DP is pseudo-polynomial — its cost is n * target,
+        # not f(n) — so wide values made target grow WITH n and the ladder went quadratic
+        # in the wrong variable: n=4000 with 10^6-scale values is 4e12 table cells, hours
+        # even in C. Bounding the values pins target near 20n, which puts the cell count
+        # at ~20n^2, matching knapsack-01's shape and making the two directly comparable.
+        a = [rng.randrange(1, 40) for _ in range(n)]
         return {"a": a, "target": sum(a) // 2}
     if algo == "text-segmentation":
         words = ["".join(rng.choice("abcd") for _ in range(rng.randint(2, 5)))
