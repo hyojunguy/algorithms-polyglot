@@ -1,0 +1,1 @@
+{"algo":"p-warehouse-pack","case_id":"p-warehouse-pack/edge-example","input":{"capacity":10,"items":[[3,4,0],[4,5,0],[5,6,1],[2,3,1]]}}

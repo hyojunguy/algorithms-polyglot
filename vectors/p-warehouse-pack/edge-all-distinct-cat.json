@@ -1,0 +1,1 @@
+{"algo":"p-warehouse-pack","case_id":"p-warehouse-pack/edge-all-distinct-cat","input":{"capacity":4,"items":[[2,3,0],[2,3,1],[2,3,2]]}}

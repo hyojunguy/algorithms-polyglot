@@ -1,0 +1,1 @@
+{"algo":"p-warehouse-pack","case_id":"p-warehouse-pack/edge-sparse-cat-ids","input":{"capacity":3,"items":[[1,4,900],[2,9,5],[1,4,900]]}}

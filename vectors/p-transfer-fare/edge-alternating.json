@@ -1,0 +1,1 @@
+{"algo":"p-transfer-fare","case_id":"p-transfer-fare/edge-alternating","input":{"edges":[[0,1,1,1],[1,2,2,1],[2,3,1,1],[3,4,2,1]],"n":5,"source":0,"target":4,"transfer":4}}

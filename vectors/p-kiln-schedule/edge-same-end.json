@@ -1,0 +1,1 @@
+{"algo":"p-kiln-schedule","case_id":"p-kiln-schedule/edge-same-end","input":{"cooldown":0,"jobs":[[0,9],[3,9],[7,9],[1,9]]}}

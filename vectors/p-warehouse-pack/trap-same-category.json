@@ -1,0 +1,1 @@
+{"algo":"p-warehouse-pack","case_id":"p-warehouse-pack/trap-same-category","input":{"capacity":10,"items":[[1,5,0],[1,5,0],[1,5,0]]}}

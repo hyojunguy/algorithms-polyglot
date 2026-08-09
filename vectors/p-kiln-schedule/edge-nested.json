@@ -1,0 +1,1 @@
+{"algo":"p-kiln-schedule","case_id":"p-kiln-schedule/edge-nested","input":{"cooldown":1,"jobs":[[0,100],[10,20],[30,40],[50,60]]}}

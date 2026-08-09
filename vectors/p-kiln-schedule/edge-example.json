@@ -1,0 +1,1 @@
+{"algo":"p-kiln-schedule","case_id":"p-kiln-schedule/edge-example","input":{"cooldown":2,"jobs":[[0,3],[4,7],[3,5],[8,10]]}}

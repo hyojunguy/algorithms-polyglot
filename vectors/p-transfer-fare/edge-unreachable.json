@@ -1,0 +1,1 @@
+{"algo":"p-transfer-fare","case_id":"p-transfer-fare/edge-unreachable","input":{"edges":[[0,1,1,5]],"n":4,"source":0,"target":3,"transfer":2}}
