@@ -42,127 +42,43 @@ KilnScheduleInput parseKilnScheduleInput(const json::Value& input) {
     return in;
 }
 
-// The exchange-argument greedy (sort by end asc / start asc / index asc,
-// then take greedily) is exactly what problem.md proposes for the tie-break
-// and it DOES compute the correct maximum count -- but it does not compute
-// the index-lexicographically-smallest *chosen set* that problem-schemas.md
-// actually requires. Counter-example found during development: jobs
-// [[1,2],[0,2],[3,4],[7,10],[7,9]], cooldown=1. The sort-then-greedy method
-// picks {1,2,4}; but {0,2,3} is also a valid maximum (count 3) and sorts
-// smaller ([0,...] < [1,...]). problem.md's proof only shows *a* maximum
-// exists starting with the earliest-ending job, not that greedy-by-end-time
-// enumerates chosen sets in index order.
+// spec/problem-schemas.md defines the tie-break AS this procedure (not as
+// "the index-lexicographically-smallest chosen set" -- an earlier draft
+// claimed the two coincide and a counter-example disproved it:
+// jobs=[[7,12],[6,9],[7,12]], cooldown=3 gives sort-then-greedy {1} but the
+// true lex-min would be {0}). The procedure is the authority here because
+// it's the one thing all six languages can reproduce identically, and it's
+// literally the exchange-argument greedy this problem exists to teach:
 //
-// A naive fix -- walk original indices 0..n-1 and check "does taking job i
-// still reach the target using a single advancing time floor" -- is ALSO
-// wrong, and not just for tie-breaks: it can undercount entirely. Reason:
-// once job i is tentatively taken, a job with a LARGER original index can
-// still need to occupy a time slot *before* job i (an earlier-index,
-// later-index-preferred reconstruction has no reason to have already
-// claimed that slot, since its own index hasn't been reached yet). A single
-// "next available time" variable cannot represent that still-open gap.
-// Confirmed on vectors/p-kiln-schedule/rand-mid-s2.json (4000 jobs): the
-// single-floor version returned an empty schedule even though the true
-// maximum count is 138, because the very first job the greedy needed to
-// commit to left a large gap before it that only later-index jobs could
-// fill.
+//   1. Sort indices by (end, start, index) ascending.
+//   2. Scan in that order, taking a job when start >= lastEnd + cooldown.
+//   3. Output the taken indices sorted ascending.
 //
-// Fix: track every open gap (time window not yet claimed by a committed
-// job), not just one floor. Committed jobs partition the timeline into
-// gaps; checking "can job i be added" means checking it fits in *some* gap,
-// and checking "does adding it still reach the target" means summing the
-// best achievable count across *all* resulting gaps using strictly-later
-// original indices. Preferring inclusion whenever that holds is what
-// actually yields the lexicographically smallest sequence (verified against
-// the counter-example above, against the 4000-job vector matching the
-// count from the simple max-count greedy, and against brute force on random
-// small cases).
-struct KilnOracle {
-    const KilnScheduleInput& in;
-    std::vector<std::size_t> byEndAsc;  // indices sorted by (end, start, index) ascending
-    static constexpr Int kInf = std::numeric_limits<Int>::max() / 2;
-
-    explicit KilnOracle(const KilnScheduleInput& input) : in(input) {
-        byEndAsc.resize(in.start.size());
-        std::iota(byEndAsc.begin(), byEndAsc.end(), std::size_t{0});
-        std::sort(byEndAsc.begin(), byEndAsc.end(), [&](std::size_t a, std::size_t b) {
-            if (in.end[a] != in.end[b]) return in.end[a] < in.end[b];
-            if (in.start[a] != in.start[b]) return in.start[a] < in.start[b];
-            return a < b;
-        });
-    }
-
-    // Maximum chain length using only jobs with original index > indexFloor,
-    // fitting entirely within [floor, ceiling): each taken job needs
-    // start >= (running floor) and end+cooldown <= ceiling (so it never
-    // spills past whatever committed job -- or the timeline's end -- closes
-    // this gap). The earliest-end-time greedy remains optimal for count
-    // when restricted to a bounded window, by the same exchange argument.
-    Int windowCount(Int indexFloor, Int floor, Int ceiling) const {
-        Int count = 0;
-        Int nextAvailable = floor;
-        for (const std::size_t idx : byEndAsc) {
-            if (static_cast<Int>(idx) <= indexFloor) continue;
-            if (in.start[idx] < nextAvailable) continue;
-            const Int freed = in.end[idx] + in.cooldown;
-            if (freed > ceiling) continue;
-            ++count;
-            nextAvailable = freed;
-        }
-        return count;
-    }
-};
-
-// Gaps implied by a sorted-by-start (equivalently sorted-by-time, since
-// they're pairwise compatible) list of committed jobs.
-std::vector<std::pair<Int, Int>> kilnGaps(const std::vector<std::pair<Int, Int>>& committed, Int cooldown) {
-    std::vector<std::pair<Int, Int>> gaps;
-    gaps.reserve(committed.size() + 1);
-    Int floor = -KilnOracle::kInf;
-    for (const auto& [s, e] : committed) {
-        gaps.emplace_back(floor, s);
-        floor = e + cooldown;
-    }
-    gaps.emplace_back(floor, KilnOracle::kInf);
-    return gaps;
-}
-
-// `end + cooldown` can reach 2*10^9, hence Int (int64) throughout --
-// problem.md's explicit trap.
+// Because the scan commits in sorted (end, start, index) order and only
+// ever advances lastEnd forward, a single running floor is exactly right --
+// no job is ever needed in a time slot before one already committed.
+// `end + cooldown` can reach 2*10^9 (and the schema's bounds now push
+// further, to ~10^12), hence Int (int64) throughout -- problem.md's
+// explicit trap.
 KilnScheduleResult kilnScheduleBody(const KilnScheduleInput& in) {
     const std::size_t n = in.start.size();
-    const KilnOracle oracle(in);
-    const Int totalMax = oracle.windowCount(-1, -KilnOracle::kInf, KilnOracle::kInf);
+    std::vector<std::size_t> order(n);
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+        if (in.end[a] != in.end[b]) return in.end[a] < in.end[b];
+        if (in.start[a] != in.start[b]) return in.start[a] < in.start[b];
+        return a < b;
+    });
 
     KilnScheduleResult r;
-    std::vector<std::pair<Int, Int>> committed;  // sorted by start (== sorted by time)
-    for (std::size_t i = 0; i < n; ++i) {
-        if (static_cast<Int>(committed.size()) == totalMax) break;
-
-        const auto gaps = kilnGaps(committed, in.cooldown);
-        const Int freedI = in.end[i] + in.cooldown;
-        auto gapIt = std::find_if(gaps.begin(), gaps.end(), [&](const std::pair<Int, Int>& g) {
-            return in.start[i] >= g.first && freedI <= g.second;
-        });
-        if (gapIt == gaps.end()) continue;  // job i overlaps some committed job -- can't be added
-
-        // Tentatively commit job i and re-derive the (now one-more) gaps it
-        // creates, then sum the best achievable count across all of them
-        // using strictly-later original indices.
-        std::vector<std::pair<Int, Int>> tentative = committed;
-        tentative.emplace_back(in.start[i], in.end[i]);
-        std::sort(tentative.begin(), tentative.end());
-        const auto newGaps = kilnGaps(tentative, in.cooldown);
-        Int additional = 0;
-        for (const auto& [floor, ceiling] : newGaps) {
-            additional += oracle.windowCount(static_cast<Int>(i), floor, ceiling);
-        }
-
-        if (static_cast<Int>(tentative.size()) + additional == totalMax) {
-            r.chosen.push_back(static_cast<Int>(i));
-            committed = std::move(tentative);
+    Int lastEnd = std::numeric_limits<Int>::min();
+    for (const std::size_t idx : order) {
+        if (in.start[idx] >= lastEnd) {
+            r.chosen.push_back(static_cast<Int>(idx));
+            lastEnd = in.end[idx] + in.cooldown;
         }
     }
+    std::sort(r.chosen.begin(), r.chosen.end());
     return r;
 }
 
