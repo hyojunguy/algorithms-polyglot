@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import shlex
 import statistics
 import subprocess
 import sys
@@ -58,7 +59,10 @@ def environment() -> dict[str, Any]:
         "go": sh("go version"),
         "rustc": sh("rustc --version"),
         "cc": sh("cc --version | head -1"),
-        "java": sh("java -version 2>&1 | head -1"),
+        # The launcher the runners actually use, not bare `java`. On a machine where
+        # PATH points at a JRE too old to load our classes, recording `java -version`
+        # would stamp a result file with a runtime that produced none of the numbers.
+        "java": sh(f"{shlex.quote(RUNNERS['java'][0])} -version 2>&1 | head -1"),
     }
 
 

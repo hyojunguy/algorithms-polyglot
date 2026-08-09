@@ -19,7 +19,10 @@ degenerate vectors and the spec review are for.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -27,6 +30,45 @@ from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 VECTORS = REPO / "vectors"
+JAVA_MIN = 17          # spec/CONTRACT.md §7; the classes are compiled --release 17
+
+
+def java_launcher() -> str:
+    """Find a `java` that can actually run our classes, instead of assuming PATH has one.
+
+    Bare `java` on this machine is 1.8, which loads a release-17 class file only far
+    enough to throw UnsupportedClassVersionError — and it throws it 232 times, once per
+    vector, so the gate reports a wall of failures that look like OUR bug. The JDK that
+    compiled the classes was Homebrew's openjdk@21, unlinked and invisible to PATH.
+
+    Order: explicit override, then JAVA_HOME, then the platform's own registry, then a
+    Homebrew keg, then give up and return bare `java` so the error is at least the
+    honest "no JDK found" one.
+    """
+    def ok(java: str) -> bool:
+        try:
+            out = subprocess.run([java, "-version"], capture_output=True, text=True,
+                                 timeout=20).stderr
+        except (OSError, subprocess.SubprocessError):
+            return False
+        m = re.search(r'version "(?:1\.)?(\d+)', out)
+        return bool(m) and int(m.group(1)) >= JAVA_MIN
+
+    if (env := os.environ.get("JAVA")) and ok(env):
+        return env
+    if (home := os.environ.get("JAVA_HOME")) and ok(f"{home}/bin/java"):
+        return f"{home}/bin/java"
+    try:                                        # macOS keeps its own JDK registry
+        home = subprocess.run(["/usr/libexec/java_home", "-v", f"{JAVA_MIN}+"],
+                              capture_output=True, text=True, timeout=20).stdout.strip()
+        if home and ok(f"{home}/bin/java"):
+            return f"{home}/bin/java"
+    except (OSError, subprocess.SubprocessError):
+        pass
+    kegs = sorted(glob.glob("/opt/homebrew/opt/openjdk*/bin/java")
+                  + glob.glob("/usr/local/opt/openjdk*/bin/java"), reverse=True)
+    return next((k for k in kegs if ok(k)), "java")
+
 
 # How to invoke each language. Kept here and nowhere else so adding a language is one
 # entry, not a grep across the tooling.
@@ -36,7 +78,7 @@ RUNNERS: dict[str, list[str]] = {
     "c": [str(REPO / "impl/c/runner")],
     "cpp": [str(REPO / "impl/cpp/runner")],
     "rust": [str(REPO / "impl/rust/target/release/runner")],
-    "java": ["java", "-cp", str(REPO / "impl/java/classes"), "Runner"],
+    "java": [java_launcher(), "-cp", str(REPO / "impl/java/classes"), "Runner"],
 }
 TIMEOUT_S = 120
 

@@ -5,4 +5,11 @@ target/
 build/
 *.class
 impl/go/bin/
+impl/cpp/runner
+impl/cpp/runner-debug
 .venv/
+bench/inputs/
+impl/go/runner
+impl/c/bin/
+impl/c/runner
+impl/rust/target/

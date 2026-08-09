@@ -196,7 +196,7 @@ func intervalSchedulingSolve(starts, ends []int64) (int, []int) {
 	sort.Sort(byEndStartIndex{starts: starts, ends: ends, order: order})
 
 	chosen := make([]int, 0)
-	lastEnd := starts[0] // placeholder, overwritten before first compare below
+	var lastEnd int64 // unread while first==true short-circuits below; never indexes starts[0]
 	first := true
 	for _, idx := range order {
 		if first || starts[idx] >= lastEnd {
