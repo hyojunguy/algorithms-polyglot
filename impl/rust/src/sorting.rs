@@ -1,12 +1,12 @@
 use crate::common::{get, i64_arr, int_array, time_repeats, AlgoError, Out};
 use serde_json::Value;
 
-fn merge_sort(a: &mut Vec<i64>) {
+fn merge_sort(a: &mut [i64]) {
     let n = a.len();
     if n < 2 {
         return;
     }
-    let mut buf = a.clone();
+    let mut buf = a.to_owned();
     merge_sort_rec(a, &mut buf, 0, n);
 }
 
@@ -126,7 +126,11 @@ fn quick_sort(a: &mut [i64]) {
     }
 }
 
-pub fn mergesort(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn mergesort(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let a: Vec<i64> = int_array(get(input, "a")?)?;
     let (sorted, ns) = time_repeats(warmup, repeat, || {
         let mut v = a.clone();
@@ -138,7 +142,11 @@ pub fn mergesort(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Ve
     Ok((out, ns))
 }
 
-pub fn quicksort(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn quicksort(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let a: Vec<i64> = int_array(get(input, "a")?)?;
     let (sorted, ns) = time_repeats(warmup, repeat, || {
         let mut v = a.clone();

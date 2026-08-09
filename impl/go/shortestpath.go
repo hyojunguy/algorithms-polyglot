@@ -155,6 +155,9 @@ func bellmanFordSolve(n int, edges []edge, source int, directed bool) (bool, []i
 // -- floyd-warshall -------------------------------------------------------
 
 func parseGraphOnlyWithDirected(raw json.RawMessage) (n int, edges []edge, directed bool, err error) {
+	if err = requireFields(raw, "graph", "directed"); err != nil {
+		return
+	}
 	var in graphOnlyInput
 	if err = json.Unmarshal(raw, &in); err != nil {
 		err = fmt.Errorf("expected {\"graph\":{...},\"directed\":bool}: %w", err)

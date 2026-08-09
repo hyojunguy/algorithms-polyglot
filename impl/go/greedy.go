@@ -17,6 +17,9 @@ type huffmanInput struct {
 }
 
 func prepareHuffman(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, "freq"); err != nil {
+		return nil, err
+	}
 	var in huffmanInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return nil, fmt.Errorf("expected {\"freq\":[[symbol,count],...]}: %w", err)
@@ -137,6 +140,9 @@ type intervalsInput struct {
 }
 
 func prepareIntervalScheduling(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, "intervals"); err != nil {
+		return nil, err
+	}
 	var in intervalsInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return nil, fmt.Errorf("expected {\"intervals\":[[start,end],...]}: %w", err)

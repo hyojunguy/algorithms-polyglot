@@ -6,6 +6,25 @@ import (
 	"sort"
 )
 
+// requireFields rejects input silently missing a required top-level key.
+// Plain json.Unmarshal into a struct leaves an absent field at its zero
+// value instead of erroring, which would let e.g. {"target":9} through as
+// a valid (but wrong) subset-sum-backtracking input with a=[]. This is the
+// one gap a typed Unmarshal doesn't already close -- wrong types/shapes for
+// present fields still fail Unmarshal itself with a schema error.
+func requireFields(raw json.RawMessage, fields ...string) error {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return fmt.Errorf("expected a JSON object: %w", err)
+	}
+	for _, f := range fields {
+		if _, ok := m[f]; !ok {
+			return fmt.Errorf("missing required field %q", f)
+		}
+	}
+	return nil
+}
+
 // intArrayInput covers every algorithm whose schema is `{"a": [int, ...]}`
 // (mergesort, quicksort, lis).
 type intArrayInput struct {
@@ -13,6 +32,9 @@ type intArrayInput struct {
 }
 
 func parseIntArray(raw json.RawMessage) (intArrayInput, error) {
+	if err := requireFields(raw, "a"); err != nil {
+		return intArrayInput{}, err
+	}
 	var in intArrayInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return in, fmt.Errorf("expected {\"a\": [int, ...]}: %w", err)

@@ -14,6 +14,9 @@ type flowInput struct {
 }
 
 func prepareEdmondsKarp(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, "graph", "source", "sink"); err != nil {
+		return nil, err
+	}
 	var in flowInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return nil, fmt.Errorf("expected {\"graph\":{...},\"source\":int,\"sink\":int}: %w", err)

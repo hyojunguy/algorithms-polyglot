@@ -14,6 +14,9 @@ type nQueensInput struct {
 }
 
 func prepareNQueens(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, "n"); err != nil {
+		return nil, err
+	}
 	var in nQueensInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return nil, fmt.Errorf("expected {\"n\":int}: %w", err)
@@ -71,6 +74,9 @@ type subsetSumInput struct {
 }
 
 func parseSubsetSum(raw json.RawMessage) (subsetSumInput, error) {
+	if err := requireFields(raw, "a", "target"); err != nil {
+		return subsetSumInput{}, err
+	}
 	var in subsetSumInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return in, fmt.Errorf("expected {\"a\":[int,...],\"target\":int}: %w", err)
@@ -139,6 +145,9 @@ type textSegmentationInput struct {
 }
 
 func prepareTextSegmentation(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, "text", "dict"); err != nil {
+		return nil, err
+	}
 	var in textSegmentationInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return nil, fmt.Errorf("expected {\"text\":string,\"dict\":[string,...]}: %w", err)

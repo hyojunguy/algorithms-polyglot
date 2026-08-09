@@ -1,7 +1,10 @@
-use crate::common::{as_i64, as_usize, get, int_array, str_array, time_repeats, usize_arr, AlgoError, Out};
+use crate::common::{
+    as_i64, as_usize, get, int_array, str_array, time_repeats, usize_arr, AlgoError, Out,
+};
 use serde_json::Value;
 use std::collections::HashSet;
 
+#[allow(clippy::too_many_arguments)]
 fn queens_rec(
     row: usize,
     n: usize,
