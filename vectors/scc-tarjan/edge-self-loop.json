@@ -1,0 +1,1 @@
+{"algo":"scc-tarjan","case_id":"scc-tarjan/edge-self-loop","input":{"directed":true,"graph":{"edges":[[0,0,1],[0,1,2],[1,2,3]],"n":4}}}

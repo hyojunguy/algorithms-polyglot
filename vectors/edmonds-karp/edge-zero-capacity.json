@@ -1,0 +1,1 @@
+{"algo":"edmonds-karp","case_id":"edmonds-karp/edge-zero-capacity","input":{"graph":{"edges":[[0,1,0]],"n":2},"sink":1,"source":0}}

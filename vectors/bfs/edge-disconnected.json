@@ -1,0 +1,1 @@
+{"algo":"bfs","case_id":"bfs/edge-disconnected","input":{"directed":false,"graph":{"edges":[[0,1,1],[2,3,1],[4,5,1]],"n":8},"source":0}}

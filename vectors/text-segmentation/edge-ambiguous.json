@@ -1,0 +1,1 @@
+{"algo":"text-segmentation","case_id":"text-segmentation/edge-ambiguous","input":{"dict":["a","ab","bc","cd","abc","d"],"text":"abcd"}}

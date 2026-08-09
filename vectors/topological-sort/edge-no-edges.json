@@ -1,0 +1,1 @@
+{"algo":"topological-sort","case_id":"topological-sort/edge-no-edges","input":{"directed":true,"graph":{"edges":[],"n":6}}}

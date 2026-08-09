@@ -1,0 +1,1 @@
+{"algo":"knapsack-01","case_id":"knapsack-01/edge-tie-value","input":{"capacity":4,"items":[[2,3],[2,3],[3,3]]}}

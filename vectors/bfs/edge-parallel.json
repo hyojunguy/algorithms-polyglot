@@ -1,0 +1,1 @@
+{"algo":"bfs","case_id":"bfs/edge-parallel","input":{"directed":false,"graph":{"edges":[[0,1,5],[0,1,2],[1,2,1]],"n":3},"source":0}}

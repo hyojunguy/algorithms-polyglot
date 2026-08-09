@@ -1,0 +1,8 @@
+docs/*.pdf
+node_modules/
+__pycache__/
+target/
+build/
+*.class
+impl/go/bin/
+.venv/

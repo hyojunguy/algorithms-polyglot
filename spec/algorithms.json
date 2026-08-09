@@ -1,0 +1,64 @@
+{
+  "_comment": "24 algorithms from Erickson's Algorithms (1st ed). The set is deliberately not exhaustive: it is the smallest set whose removal would break the book's argument, one group per chapter. `id` is the --algo value; `bench_n` is the input-size ladder the benchmark walks.",
+  "algorithms": [
+    {"id": "mergesort", "chapter": "Recursion", "complexity": "O(n log n)", "group": "sorting",
+     "bench_n": [1000, 10000, 100000, 1000000]},
+    {"id": "quicksort", "chapter": "Recursion", "complexity": "O(n log n) expected", "group": "sorting",
+     "bench_n": [1000, 10000, 100000, 1000000]},
+    {"id": "karatsuba", "chapter": "Recursion", "complexity": "O(n^1.585)", "group": "arithmetic",
+     "bench_n": [64, 256, 1024, 4096]},
+    {"id": "fast-exponentiation", "chapter": "Recursion", "complexity": "O(log n)", "group": "arithmetic",
+     "bench_n": [1000, 100000, 10000000, 1000000000]},
+
+    {"id": "n-queens", "chapter": "Backtracking", "complexity": "O(n!) worst", "group": "backtracking",
+     "bench_n": [6, 8, 10, 12]},
+    {"id": "subset-sum-backtracking", "chapter": "Backtracking", "complexity": "O(2^n) worst", "group": "backtracking",
+     "bench_n": [12, 16, 20, 24]},
+    {"id": "text-segmentation", "chapter": "Backtracking", "complexity": "O(n^2) with memo", "group": "backtracking",
+     "bench_n": [50, 200, 800, 3200]},
+
+    {"id": "lis", "chapter": "Dynamic Programming", "complexity": "O(n log n)", "group": "dp",
+     "bench_n": [1000, 10000, 100000, 1000000]},
+    {"id": "edit-distance", "chapter": "Dynamic Programming", "complexity": "O(nm)", "group": "dp",
+     "bench_n": [100, 400, 1600, 4000]},
+    {"id": "lcs", "chapter": "Dynamic Programming", "complexity": "O(nm)", "group": "dp",
+     "bench_n": [100, 400, 1600, 4000]},
+    {"id": "matrix-chain", "chapter": "Dynamic Programming", "complexity": "O(n^3)", "group": "dp",
+     "bench_n": [20, 60, 180, 400]},
+    {"id": "knapsack-01", "chapter": "Dynamic Programming", "complexity": "O(nW)", "group": "dp",
+     "bench_n": [100, 400, 1600, 4000]},
+    {"id": "subset-sum-dp", "chapter": "Dynamic Programming", "complexity": "O(nT)", "group": "dp",
+     "bench_n": [100, 400, 1600, 4000]},
+
+    {"id": "huffman", "chapter": "Greedy", "complexity": "O(n log n)", "group": "greedy",
+     "bench_n": [1000, 10000, 100000, 500000]},
+    {"id": "interval-scheduling", "chapter": "Greedy", "complexity": "O(n log n)", "group": "greedy",
+     "bench_n": [1000, 10000, 100000, 1000000]},
+    {"id": "fractional-knapsack", "chapter": "Greedy", "complexity": "O(n log n)", "group": "greedy",
+     "bench_n": [1000, 10000, 100000, 1000000]},
+
+    {"id": "bfs", "chapter": "Graphs", "complexity": "O(V+E)", "group": "graph",
+     "bench_n": [1000, 10000, 100000, 500000]},
+    {"id": "dfs", "chapter": "Graphs", "complexity": "O(V+E)", "group": "graph",
+     "bench_n": [1000, 10000, 100000, 500000]},
+    {"id": "topological-sort", "chapter": "Depth-First Search", "complexity": "O(V+E)", "group": "graph",
+     "bench_n": [1000, 10000, 100000, 500000]},
+    {"id": "scc-tarjan", "chapter": "Depth-First Search", "complexity": "O(V+E)", "group": "graph",
+     "bench_n": [1000, 10000, 100000, 500000]},
+
+    {"id": "dijkstra", "chapter": "Shortest Paths", "complexity": "O((V+E) log V)", "group": "shortest-path",
+     "bench_n": [1000, 10000, 100000, 400000]},
+    {"id": "bellman-ford", "chapter": "Shortest Paths", "complexity": "O(VE)", "group": "shortest-path",
+     "bench_n": [100, 400, 1600, 4000]},
+    {"id": "floyd-warshall", "chapter": "All-Pairs Shortest Paths", "complexity": "O(V^3)", "group": "shortest-path",
+     "bench_n": [50, 100, 200, 400]},
+
+    {"id": "kruskal", "chapter": "Minimum Spanning Trees", "complexity": "O(E log E)", "group": "mst",
+     "bench_n": [1000, 10000, 100000, 500000]},
+    {"id": "prim", "chapter": "Minimum Spanning Trees", "complexity": "O((V+E) log V)", "group": "mst",
+     "bench_n": [1000, 10000, 100000, 400000]},
+
+    {"id": "edmonds-karp", "chapter": "Maximum Flows", "complexity": "O(V E^2)", "group": "flow",
+     "bench_n": [20, 60, 150, 300]}
+  ]
+}

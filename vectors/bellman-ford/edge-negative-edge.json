@@ -1,0 +1,1 @@
+{"algo":"bellman-ford","case_id":"bellman-ford/edge-negative-edge","input":{"directed":true,"graph":{"edges":[[0,1,5],[1,2,-3],[2,3,2]],"n":4},"source":0}}

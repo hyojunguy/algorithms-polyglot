@@ -1,0 +1,24 @@
+This project is a companion to, and derivative of, the following work:
+
+    Algorithms (1st edition, June 2019)
+    Jeff Erickson
+    © Copyright 2019 Jeff Erickson
+    Licensed under the Creative Commons Attribution 4.0 International License
+    https://creativecommons.org/licenses/by/4.0/
+    Source: https://jeffe.cs.illinois.edu/teaching/algorithms/
+
+CHANGES MADE
+    This project does not reproduce the original book. It is an independent
+    Korean-language companion: the algorithms presented in the book are
+    re-implemented in six programming languages, cross-checked against shared
+    test vectors, benchmarked, and explained in new prose written for this
+    project. All figures in this project are original to this project.
+
+    Jeff Erickson has not reviewed, approved, or endorsed this project, and
+    nothing here should be read as carrying his endorsement.
+
+NOT INCLUDED
+    The separate lecture notes on the author's site are licensed CC BY-NC-SA 4.0
+    and are deliberately excluded from this project. Only the book is used.
+
+The source code in this repository is licensed under the MIT License; see LICENSE.

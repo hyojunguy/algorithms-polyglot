@@ -1,0 +1,1 @@
+{"algo":"topological-sort","case_id":"topological-sort/edge-self-loop","input":{"directed":true,"graph":{"edges":[[1,1,1]],"n":3}}}

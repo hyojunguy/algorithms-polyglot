@@ -1,0 +1,1 @@
+{"algo":"text-segmentation","case_id":"text-segmentation/edge-single-word","input":{"dict":["hello","he","llo"],"text":"hello"}}

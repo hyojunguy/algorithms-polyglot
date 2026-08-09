@@ -1,0 +1,1 @@
+{"algo":"dijkstra","case_id":"dijkstra/edge-self-loop","input":{"directed":false,"graph":{"edges":[[0,0,1],[0,1,2],[1,2,3]],"n":4},"source":0}}

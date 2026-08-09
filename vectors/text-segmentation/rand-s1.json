@@ -1,0 +1,1 @@
+{"algo":"text-segmentation","case_id":"text-segmentation/rand-s1","input":{"dict":["a","b","c","ab","bc","ca","abc","bca"],"text":"babbcbcaccbabcbbbcccbbaacccbbaaaaccababbcacbccbcabacccbcacac"}}

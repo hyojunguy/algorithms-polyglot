@@ -1,0 +1,1 @@
+{"algo":"scc-tarjan","case_id":"scc-tarjan/edge-single-vertex","input":{"directed":true,"graph":{"edges":[],"n":1}}}

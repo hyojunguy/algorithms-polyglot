@@ -1,0 +1,1 @@
+{"algo":"scc-tarjan","case_id":"scc-tarjan/edge-no-edges","input":{"directed":true,"graph":{"edges":[],"n":8}}}

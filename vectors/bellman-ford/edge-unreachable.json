@@ -1,0 +1,1 @@
+{"algo":"bellman-ford","case_id":"bellman-ford/edge-unreachable","input":{"directed":true,"graph":{"edges":[[0,1,3]],"n":4},"source":0}}

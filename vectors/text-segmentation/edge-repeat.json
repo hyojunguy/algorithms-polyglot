@@ -1,0 +1,1 @@
+{"algo":"text-segmentation","case_id":"text-segmentation/edge-repeat","input":{"dict":["a","aa","aaa"],"text":"aaaaaaaa"}}

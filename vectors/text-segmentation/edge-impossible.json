@@ -1,0 +1,1 @@
+{"algo":"text-segmentation","case_id":"text-segmentation/edge-impossible","input":{"dict":["ab","cd"],"text":"abcdef"}}

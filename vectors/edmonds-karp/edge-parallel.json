@@ -1,0 +1,1 @@
+{"algo":"edmonds-karp","case_id":"edmonds-karp/edge-parallel","input":{"graph":{"edges":[[0,1,3],[0,1,4]],"n":2},"sink":1,"source":0}}

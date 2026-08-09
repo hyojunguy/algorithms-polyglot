@@ -1,0 +1,1 @@
+{"algo":"dijkstra","case_id":"dijkstra/edge-single-vertex","input":{"directed":false,"graph":{"edges":[],"n":1},"source":0}}

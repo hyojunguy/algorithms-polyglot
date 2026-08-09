@@ -1,0 +1,1 @@
+{"algo":"edmonds-karp","case_id":"edmonds-karp/edge-bottleneck","input":{"graph":{"edges":[[0,1,100],[1,2,1],[2,3,100]],"n":4},"sink":3,"source":0}}

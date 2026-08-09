@@ -1,0 +1,1 @@
+{"algo":"topological-sort","case_id":"topological-sort/edge-cycle","input":{"directed":true,"graph":{"edges":[[0,1,1],[1,2,1],[2,0,1]],"n":3}}}

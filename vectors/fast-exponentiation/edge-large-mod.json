@@ -1,0 +1,1 @@
+{"algo":"fast-exponentiation","case_id":"fast-exponentiation/edge-large-mod","input":{"base":2,"exp":1000000000,"mod":2147483629}}

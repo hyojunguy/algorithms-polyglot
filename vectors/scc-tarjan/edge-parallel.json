@@ -1,0 +1,1 @@
+{"algo":"scc-tarjan","case_id":"scc-tarjan/edge-parallel","input":{"directed":true,"graph":{"edges":[[0,1,5],[0,1,2],[1,2,1]],"n":3}}}

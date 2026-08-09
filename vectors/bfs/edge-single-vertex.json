@@ -1,0 +1,1 @@
+{"algo":"bfs","case_id":"bfs/edge-single-vertex","input":{"directed":false,"graph":{"edges":[],"n":1},"source":0}}

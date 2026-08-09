@@ -1,0 +1,1 @@
+{"algo":"kruskal","case_id":"kruskal/edge-parallel","input":{"graph":{"edges":[[0,1,5],[0,1,2],[1,2,1]],"n":3}}}
