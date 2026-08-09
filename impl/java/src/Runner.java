@@ -46,6 +46,14 @@ public final class Runner {
         REGISTRY.put("kruskal", Mst::prepareKruskal);
         REGISTRY.put("prim", Mst::preparePrim);
         REGISTRY.put("edmonds-karp", Flow::prepareEdmondsKarp);
+        REGISTRY.put("p-tower-shadow", Reauthored::prepareTowerShadow);
+        REGISTRY.put("p-ribbon-cut", Reauthored::prepareRibbonCut);
+        REGISTRY.put("p-signal-decay", Reauthored::prepareSignalDecay);
+        REGISTRY.put("p-ledger-merge", Reauthored::prepareLedgerMerge);
+        REGISTRY.put("p-kiln-schedule", Reauthored::prepareKilnSchedule);
+        REGISTRY.put("p-warehouse-pack", Reauthored::prepareWarehousePack);
+        REGISTRY.put("p-transfer-fare", Reauthored::prepareTransferFare);
+        REGISTRY.put("p-typeset-lines", Reauthored::prepareTypesetLines);
     }
 
     public static void main(String[] args) {
