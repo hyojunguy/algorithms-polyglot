@@ -50,8 +50,11 @@ def b_signal_decay(rng: random.Random) -> dict[str, dict]:
         "edge-all-equal": {"strength": [4] * 12},
         # 8>=2*4 and 4>=2*2 and 8>=2*2: equality must count, so > instead of >= loses.
         "trap-exact-double": {"strength": [8, 4, 2]},
-        # Every pair qualifies (x >= 0). n=60000 gives ~1.8e9 pairs — past 2^31.
-        "trap-all-zero": {"strength": [0] * 60000},
+        # Every pair qualifies (x >= 0), so the answer is C(n,2). The first version used
+        # n=60000, which is 1.8e9 — UNDER INT32_MAX (2.147e9). A 32-bit implementation
+        # produced the identical correct answer, so the trap named for overflow did not
+        # test overflow. n=200000 gives ~2.0e10, an order of magnitude past it.
+        "trap-all-zero": {"strength": [0] * 200000},
         "edge-increasing": {"strength": list(range(1, 200))},
         "edge-decreasing": {"strength": list(range(200, 0, -1))},
         "rand-small-s1": {"strength": [rng.randrange(0, 50) for _ in range(60)]},
@@ -72,16 +75,22 @@ def b_kiln_schedule(rng: random.Random) -> dict[str, dict]:
         "edge-single": {"jobs": [[0, 5]], "cooldown": 3},
         "trap-zero-cooldown": {"jobs": [[0, 3], [3, 5], [4, 7], [8, 10]], "cooldown": 0},
         "edge-example": {"jobs": [[0, 3], [4, 7], [3, 5], [8, 10]], "cooldown": 2},
-        # Four identical intervals: every single-job answer is optimal, so the output
-        # is decided entirely by the tie-break, not by the algorithm.
-        "trap-tie": {"jobs": [[0, 2], [0, 2], [0, 2], [0, 2]], "cooldown": 1},
+        # Same END, different STARTS. Four fully-identical jobs (the first version)
+        # cannot separate "sort by end only" from "sort by (end, start, index)" — with
+        # every field equal, both orders are the same order, and a mutant sorting on
+        # end alone produced identical output. Differing starts make the second key
+        # actually decide something.
+        "trap-tie": {"jobs": [[3, 9], [0, 9], [7, 9], [1, 9]], "cooldown": 1},
         # Cooldown larger than the whole timeline: exactly one job fits.
         "edge-huge-cooldown": {"jobs": [[0, 1], [2, 3], [4, 5]], "cooldown": 10**9},
         "edge-nested": {"jobs": [[0, 100], [10, 20], [30, 40], [50, 60]], "cooldown": 1},
         "edge-same-end": {"jobs": [[0, 9], [3, 9], [7, 9], [1, 9]], "cooldown": 0},
-        # end + cooldown exceeds 2^31 — forces 64-bit comparison.
-        "trap-overflow": {"jobs": [[0, 10**9], [2 * 10**9, 2 * 10**9 + 5]],
-                          "cooldown": 10**9},
+        # end + cooldown must actually exceed 2^31. The first version used 1e9 + 1e9 =
+        # 2.0e9, which is BELOW INT32_MAX (2.147e9) — a 32-bit implementation passed it
+        # unchanged. At 1e12 the sum is 2e12, three orders past. problem.md carried the
+        # same wrong arithmetic and has been corrected along with the bound.
+        "trap-overflow": {"jobs": [[0, 10**12], [2 * 10**12, 2 * 10**12 + 5]],
+                          "cooldown": 10**12},
         "rand-small-s1": {"jobs": jobs(40, 100), "cooldown": 3},
         "rand-mid-s2": {"jobs": jobs(4000, 20000), "cooldown": 7},
     }
@@ -180,8 +189,14 @@ def b_ribbon_cut(rng: random.Random) -> dict[str, dict]:
         "edge-one-piece": {"ribbons": [7, 3], "pieces": 1},
         "edge-all-ones": {"ribbons": [1] * 50, "pieces": 50},
         "edge-exact": {"ribbons": [6, 6], "pieces": 4},
-        # 100k ribbons of 1e9: at length 1 the count is 1e14, far past 2^31.
-        "trap-huge-count": {"ribbons": [10**9] * 100000, "pieces": 3},
+        # The count has to overflow at the length the SEARCH ACTUALLY CONVERGES ON, not
+        # merely somewhere in the range. The first version asked for 3 pieces, so the
+        # decisive comparisons happened at huge lengths with tiny counts; a 32-bit
+        # implementation corrupted an early probe and still returned the right answer.
+        # 100k ribbons of 1e9 is 1e14 of total length, so demanding 5e10 pieces puts the
+        # answer near length 2000, where the count is ~5e10 — the comparison that
+        # decides the answer is itself past 2^31.
+        "trap-huge-count": {"ribbons": [10**9] * 100000, "pieces": 5 * 10**10},
         "rand-small-s1": {"ribbons": [rng.randrange(1, 100) for _ in range(20)],
                           "pieces": 25},
         "rand-mid-s2": {"ribbons": [rng.randrange(1, 10**6) for _ in range(5000)],
