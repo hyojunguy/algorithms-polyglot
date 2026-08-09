@@ -25,8 +25,8 @@ func parseIntArray(raw json.RawMessage) (intArrayInput, error) {
 // array silently zero-pads/truncates on length mismatch instead of erroring,
 // which would hide malformed input that must map to exit code 3.
 type graphJSON struct {
-	N     int         `json:"n"`
-	Edges [][]int64   `json:"edges"`
+	N     int       `json:"n"`
+	Edges [][]int64 `json:"edges"`
 }
 
 type edge struct {
