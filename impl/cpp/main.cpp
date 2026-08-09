@@ -41,6 +41,14 @@ json::Value run_floyd_warshall(const json::Value&, int, int, std::vector<Int>&);
 json::Value run_kruskal(const json::Value&, int, int, std::vector<Int>&);
 json::Value run_prim(const json::Value&, int, int, std::vector<Int>&);
 json::Value run_edmonds_karp(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_tower_shadow(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_ribbon_cut(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_signal_decay(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_ledger_merge(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_kiln_schedule(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_warehouse_pack(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_transfer_fare(const json::Value&, int, int, std::vector<Int>&);
+json::Value run_typeset_lines(const json::Value&, int, int, std::vector<Int>&);
 
 }  // namespace algo
 
@@ -82,6 +90,14 @@ const std::unordered_map<std::string, Handler>& handlerTable() {
         {"kruskal", algo::run_kruskal},
         {"prim", algo::run_prim},
         {"edmonds-karp", algo::run_edmonds_karp},
+        {"p-tower-shadow", algo::run_tower_shadow},
+        {"p-ribbon-cut", algo::run_ribbon_cut},
+        {"p-signal-decay", algo::run_signal_decay},
+        {"p-ledger-merge", algo::run_ledger_merge},
+        {"p-kiln-schedule", algo::run_kiln_schedule},
+        {"p-warehouse-pack", algo::run_warehouse_pack},
+        {"p-transfer-fare", algo::run_transfer_fare},
+        {"p-typeset-lines", algo::run_typeset_lines},
     };
     return table;
 }

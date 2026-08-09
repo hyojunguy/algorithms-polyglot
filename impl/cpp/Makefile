@@ -16,7 +16,8 @@ CXXSTD := -std=c++20
 WARN := -Wall -Wextra -Werror
 
 SRCS := main.cpp json.cpp common.cpp sorting.cpp arithmetic.cpp backtracking.cpp \
-        dp.cpp greedy.cpp graph.cpp shortest_path.cpp mst.cpp flow.cpp
+        dp.cpp greedy.cpp graph.cpp shortest_path.cpp mst.cpp flow.cpp \
+        problems.cpp problems2.cpp problems3.cpp problems4.cpp
 OBJDIR := build
 RELEASE_OBJS := $(SRCS:%.cpp=$(OBJDIR)/release/%.o)
 DEBUG_OBJS := $(SRCS:%.cpp=$(OBJDIR)/debug/%.o)
