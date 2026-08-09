@@ -156,3 +156,58 @@ void csr_free(CSR *g) {
     free(g->wt);
     g->head = g->to = g->wt = NULL;
 }
+
+/* ---- sparse-activation max-segment-tree ---- */
+
+MaxSegTree segtree_create(int64_t n) {
+    MaxSegTree t;
+    t.n = n;
+    size_t sz = (size_t)(4 * (n > 0 ? n : 1));
+    t.has_active = xcalloc(sz, sizeof(bool));
+    t.maxval = xcalloc(sz, sizeof(int64_t));
+    return t;
+}
+
+void segtree_free(MaxSegTree *t) {
+    free(t->has_active);
+    free(t->maxval);
+    t->has_active = NULL;
+    t->maxval = NULL;
+}
+
+static void segtree_activate_rec(MaxSegTree *t, int64_t node, int64_t lo, int64_t hi, int64_t pos, int64_t value) {
+    if (lo == hi) { t->has_active[node] = true; t->maxval[node] = value; return; }
+    int64_t mid = lo + (hi - lo) / 2;
+    if (pos <= mid) segtree_activate_rec(t, 2 * node, lo, mid, pos, value);
+    else segtree_activate_rec(t, 2 * node + 1, mid + 1, hi, pos, value);
+    int64_t l_node = 2 * node, r_node = 2 * node + 1;
+    t->has_active[node] = t->has_active[l_node] || t->has_active[r_node];
+    if (t->has_active[l_node] && t->has_active[r_node]) {
+        t->maxval[node] = t->maxval[l_node] > t->maxval[r_node] ? t->maxval[l_node] : t->maxval[r_node];
+    } else if (t->has_active[l_node]) {
+        t->maxval[node] = t->maxval[l_node];
+    } else if (t->has_active[r_node]) {
+        t->maxval[node] = t->maxval[r_node];
+    }
+}
+
+void segtree_activate(MaxSegTree *t, int64_t pos, int64_t value) {
+    if (t->n <= 0) return;
+    segtree_activate_rec(t, 1, 0, t->n - 1, pos, value);
+}
+
+static int64_t segtree_leftmost_rec(const MaxSegTree *t, int64_t node, int64_t lo, int64_t hi,
+                                     int64_t qlo, int64_t qhi, bool use_bound, int64_t bound) {
+    if (qhi < lo || hi < qlo || !t->has_active[node]) return -1;
+    if (use_bound && t->maxval[node] <= bound) return -1;
+    if (lo == hi) return lo;
+    int64_t mid = lo + (hi - lo) / 2;
+    int64_t left = segtree_leftmost_rec(t, 2 * node, lo, mid, qlo, qhi, use_bound, bound);
+    if (left != -1) return left;
+    return segtree_leftmost_rec(t, 2 * node + 1, mid + 1, hi, qlo, qhi, use_bound, bound);
+}
+
+int64_t segtree_leftmost(const MaxSegTree *t, int64_t lo, int64_t hi, bool use_bound, int64_t bound) {
+    if (t->n <= 0 || lo > hi) return -1;
+    return segtree_leftmost_rec(t, 1, 0, t->n - 1, lo, hi, use_bound, bound);
+}
