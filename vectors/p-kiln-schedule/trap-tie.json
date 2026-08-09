@@ -1,1 +1,1 @@
-{"algo":"p-kiln-schedule","case_id":"p-kiln-schedule/trap-tie","input":{"cooldown":1,"jobs":[[0,2],[0,2],[0,2],[0,2]]}}
+{"algo":"p-kiln-schedule","case_id":"p-kiln-schedule/trap-tie","input":{"cooldown":1,"jobs":[[3,9],[0,9],[7,9],[1,9]]}}
