@@ -74,12 +74,10 @@ QueensResult queensBody(const QueensInput& in) {
             if (row == n - 1) {
                 ++r.count;
                 if (r.first.empty()) r.first = colOfRow;
-                // Backtrack from the completed row to look for more solutions.
-                const int prevCol = colOfRow[static_cast<std::size_t>(row)];
-                colUsed[static_cast<std::size_t>(prevCol)] = false;
-                diag1[static_cast<std::size_t>(row - prevCol + n - 1)] = false;
-                diag2[static_cast<std::size_t>(row + prevCol)] = false;
-                colOfRow[static_cast<std::size_t>(row)] = -1;
+                // Stay on this row: the next iteration's undo-then-advance
+                // logic at the top of the loop will pick up at
+                // colOfRow[row] + 1 and keep searching this row for more
+                // placements, instead of retrying the same column forever.
             } else {
                 ++row;
             }
