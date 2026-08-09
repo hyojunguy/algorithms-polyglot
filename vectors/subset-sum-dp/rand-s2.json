@@ -1,1 +1,1 @@
-{"algo":"subset-sum-dp","case_id":"subset-sum-dp/rand-s2","input":{"a":[13,61,136,186,117,116,68,114,133,63,25,155,133,102],"target":264}}
+{"algo":"subset-sum-dp","case_id":"subset-sum-dp/rand-s2","input":{"a":[92,180,84,187,16,18,92,35,91,13,18,114,31,99],"target":242}}

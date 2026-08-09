@@ -298,6 +298,20 @@ def _string_pairs(r: random.Random) -> dict[str, Any]:
     }
 
 
+# spec/SCHEMAS.md requires these pairs' outputs to agree on the SAME input
+# (subset-sum-backtracking/-dp: identical tie-break; kruskal/prim: identical
+# {total_weight, components}). A per-algorithm-name seed silently breaks that: the two
+# builders run the identical code path but consume two different random streams, so
+# every "rand-*" case ends up describing two different problems that only *look* shared
+# because they share a filename. Seed the dependent side from its sibling's name so both
+# directories are generated from one random stream and are byte-identical (input only —
+# `case_id`/`algo` still differ, as they must).
+SHARED_SEED: dict[str, str] = {
+    "subset-sum-dp": "subset-sum-backtracking",
+    "prim": "kruskal",
+}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--algo", help="only this id (default: all)")
@@ -313,11 +327,21 @@ def main() -> int:
 
     total = 0
     for algo in targets:
-        # One seed per algorithm, derived from its name, so adding an algorithm never
-        # perturbs another one's vectors. crc32 and not hash(): CPython randomizes
-        # str.__hash__ per process unless PYTHONHASHSEED is pinned, which would make
-        # "seeded" a lie — the same command would emit different vectors tomorrow.
-        rng = random.Random(zlib.crc32(algo.encode()))
+        # One seed per algorithm (or per shared-vector group), derived from a name, so
+        # adding an algorithm never perturbs another one's vectors. crc32 and not
+        # hash(): CPython randomizes str.__hash__ per process unless PYTHONHASHSEED is
+        # pinned, which would make "seeded" a lie — the same command would emit
+        # different vectors tomorrow.
+        #
+        # SHARED_SEED is the exception, and finding out why cost a false bug report.
+        # Pairs that SCHEMAS.md requires to agree must be fed the SAME input; seeding
+        # each by its own name produced kruskal/rand-mid-s3 and prim/rand-mid-s3 with
+        # identical filenames over *different graphs*, and the invariant gate then
+        # correctly reported a mismatch that no implementation had caused. Same-named
+        # vector, same bytes — verify with a diff of the two `input` objects, not by
+        # trusting the filenames.
+        seed_source = SHARED_SEED.get(algo, algo)
+        rng = random.Random(zlib.crc32(seed_source.encode()))
         cases = BUILDERS[algo](rng)
         for name, payload in cases.items():
             write(out, algo, name, payload)
