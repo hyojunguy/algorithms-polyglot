@@ -1,0 +1,53 @@
+
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\footnotesize}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\usepackage{graphicx}
+% Both bounds, not just width. With keepaspectratio LaTeX fits inside whichever binds
+% first, so a tall figure scales down by height instead of running off the page. Width
+% alone made a 0.4:1 diagram 9.7in tall on a 9in page — silently, since overfull vbox
+% is a warning and the build still "succeeds".
+\setkeys{Gin}{width=0.9\linewidth,height=0.72\textheight,keepaspectratio}
+
+% --- code blocks: light grey panel -------------------------------------------
+% Two different environments have to be tinted, which is why setting shadecolor
+% alone does nothing:
+%   * fenced blocks WITH a language -> pandoc's Shaded, but pandoc defines it as
+%     a no-op unless the highlight style itself carries a background colour
+%   * fenced blocks WITHOUT a language -> plain verbatim, which Shaded never wraps
+% The book mixes both (```python next to bare JSON), so both are handled.
+\usepackage{xcolor}
+\usepackage{framed}
+\usepackage{mdframed}
+\definecolor{shadecolor}{HTML}{F2F3F5}
+\makeatletter
+\@ifundefined{Shaded}{}{%
+  \renewenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}}
+\makeatother
+% Long lines must wrap or they run off the page: plain verbatim never breaks, so
+% swap it for fancyvrb's Verbatim, which does. \fvset covers pandoc's Highlighting.
+\usepackage{fvextra}
+\fvset{breaklines=true,breakanywhere=true,fontsize=\small}
+\DefineVerbatimEnvironment{verbatim}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\small}
+\global\mdfdefinestyle{codepanel}{%
+  backgroundcolor=shadecolor,linecolor=shadecolor,linewidth=0pt,
+  innerleftmargin=6pt,innerrightmargin=6pt,
+  innertopmargin=5pt,innerbottommargin=5pt,skipabove=7pt,skipbelow=7pt}
+\surroundwithmdframed[style=codepanel]{verbatim}
+
+% --- running head: chapter title left, page right, thin rule -----------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}}
+
+% --- reclaim the whitespace that made a third of the pages near-empty --------
+% book class drops ~2in above every chapter title and starts each one on a fresh
+% page; combined with openright that produced 15 sparse pages out of 45.
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\normalfont\LARGE\bfseries}{\thechapter}{12pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-18pt}{18pt}
