@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h> /* malloc/free family used freely across all algo modules */
 
 #include "json.h"
 
@@ -63,5 +64,27 @@ typedef struct {
  * deterministic bfs/dfs traversal order). */
 CSR csr_build(const EdgeList *el, bool directed);
 void csr_free(CSR *g);
+
+/* ---- sparse-activation max-segment-tree ----
+ * Positions start inactive. Supports point activation (with a value) and
+ * "leftmost active position in [lo,hi] whose value exceeds a bound"
+ * queries in O(log n). Used by lis's O(n log n) lexicographically-
+ * smallest-index reconstruction (dp.c), where the array of values being
+ * searched only becomes "visible" gradually as the feasibility threshold
+ * relaxes. */
+typedef struct {
+    int64_t n;
+    bool *has_active; /* size 4n: does this node's range contain an active leaf? */
+    int64_t *maxval;  /* size 4n: max value among active leaves in range (valid only if has_active) */
+} MaxSegTree;
+
+MaxSegTree segtree_create(int64_t n);
+void segtree_free(MaxSegTree *t);
+void segtree_activate(MaxSegTree *t, int64_t pos, int64_t value);
+
+/* Leftmost active position in [lo,hi]. If `use_bound` is true, the
+ * position's value must additionally be strictly greater than `bound`.
+ * Returns -1 if none qualifies. */
+int64_t segtree_leftmost(const MaxSegTree *t, int64_t lo, int64_t hi, bool use_bound, int64_t bound);
 
 #endif /* COMMON_H */
