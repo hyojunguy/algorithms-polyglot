@@ -16,7 +16,18 @@ from pathlib import Path
 from time import perf_counter_ns
 from typing import Any, Callable
 
-from algos import arithmetic, backtracking, dp, flow, graph, greedy, mst, shortest_path, sorting
+from algos import (
+    arithmetic,
+    backtracking,
+    dp,
+    flow,
+    graph,
+    greedy,
+    mst,
+    problems,
+    shortest_path,
+    sorting,
+)
 from algos.errors import InputSchemaError
 
 AlgoFn = Callable[[dict[str, Any]], dict[str, Any]]
@@ -48,6 +59,14 @@ REGISTRY: dict[str, AlgoFn] = {
     "kruskal": mst.kruskal,
     "prim": mst.prim,
     "edmonds-karp": flow.edmonds_karp,
+    "p-signal-decay": problems.p_signal_decay,
+    "p-kiln-schedule": problems.p_kiln_schedule,
+    "p-transfer-fare": problems.p_transfer_fare,
+    "p-typeset-lines": problems.p_typeset_lines,
+    "p-warehouse-pack": problems.p_warehouse_pack,
+    "p-ribbon-cut": problems.p_ribbon_cut,
+    "p-tower-shadow": problems.p_tower_shadow,
+    "p-ledger-merge": problems.p_ledger_merge,
 }
 
 
