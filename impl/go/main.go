@@ -62,6 +62,15 @@ var registry = map[string]preparer{
 	"kruskal":                 prepareKruskal,
 	"prim":                    preparePrim,
 	"edmonds-karp":            prepareEdmondsKarp,
+
+	"p-signal-decay":   prepareSignalDecay,
+	"p-kiln-schedule":  prepareKilnSchedule,
+	"p-transfer-fare":  prepareTransferFare,
+	"p-typeset-lines":  prepareTypesetLines,
+	"p-warehouse-pack": prepareWarehousePack,
+	"p-ribbon-cut":     prepareRibbonCut,
+	"p-tower-shadow":   prepareTowerShadow,
+	"p-ledger-merge":   prepareLedgerMerge,
 }
 
 func main() {
