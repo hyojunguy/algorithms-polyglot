@@ -1,0 +1,1 @@
+{"algo":"p-warehouse-pack","case_id":"p-warehouse-pack/trap-free-item-earlier","input":{"capacity":5,"items":[[6,1,0],[2,0,0],[5,0,0],[1,5,2],[2,0,0]]}}
