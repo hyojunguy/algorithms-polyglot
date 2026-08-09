@@ -1,0 +1,1 @@
+{"algo":"p-transfer-fare","case_id":"p-transfer-fare/edge-single-line","input":{"edges":[[0,1,7,2],[1,2,7,2],[2,3,7,2],[3,4,7,2]],"n":5,"source":0,"target":4,"transfer":1000}}

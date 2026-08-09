@@ -1,0 +1,1 @@
+{"algo":"p-kiln-schedule","case_id":"p-kiln-schedule/trap-overflow","input":{"cooldown":1000000000,"jobs":[[0,1000000000],[2000000000,2000000005]]}}

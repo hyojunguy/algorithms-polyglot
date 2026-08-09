@@ -1,0 +1,1 @@
+{"algo":"p-ledger-merge","case_id":"p-ledger-merge/edge-all-linked","input":{"aliases":["d","c","b","a"],"links":[[0,1],[1,2],[2,3]]}}
