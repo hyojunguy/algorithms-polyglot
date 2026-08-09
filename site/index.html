@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>algorithms-polyglot — 여섯 언어가 서로를 검증한다</title>
+<meta name="description" content="알고리즘 26개를 여섯 언어로 독립 구현하고 교차 검증한 학습 프로젝트. 컴파일러가 잡지 못한 버그들의 기록.">
+<meta property="og:title" content="algorithms-polyglot — 여섯 언어가 서로를 검증한다">
+<meta property="og:description" content="알고리즘 26개를 여섯 언어로 독립 구현하고 교차 검증한 학습 프로젝트. 컴파일러가 잡지 못한 버그들의 기록.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html" aria-current="page">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Go &middot; C &middot; C++ &middot; Rust &middot; Python &middot; Java</p>
+  <h1>여섯 언어가 서로를 검증한다</h1>
+  <p class="lede">알고리즘 26개를 여섯 언어로 독립 구현하고, 같은 입력으로 교차 검증하고,
+  같은 조건에서 성능을 쟀습니다. 기준 구현을 정답으로 삼지 않습니다. 기준 구현도 검사 대상이기 때문입니다.</p>
+</div>
+
+<section class="section">
+  <h2>발견 경로별 집계</h2>
+  <div class="stats"><div class="stat"><b>7</b><span>브루트포스 대조</span></div><div class="stat"><b>4</b><span>언어 간 상호일치 게이트</span></div><div class="stat"><b>4</b><span>일부러 망가뜨린 mutant 로 함정 검사</span></div><div class="stat zero"><b>0</b><span>컴파일러·타입검사·린터</span></div></div>
+  <div class="callout">
+    <strong>마지막 줄이 이 프로젝트의 논지입니다.</strong>
+    여기 실린 버그 중 컴파일러나 타입 검사기, 린터가 잡은 것은 하나도 없습니다.
+    전부 통과한 코드가 틀린 답을 낸 경우입니다.
+  </div>
+</section>
+
+<section class="section">
+  <h2>무엇을 보시겠습니까</h2>
+  <div class="entries"><a class="entry" href="algorithms.html"><span class="n">01</span><span><h3>알고리즘 26개</h3><p>교재 챕터별로 하나씩 고른 26개. 각 항목마다 입출력 스키마와 타이브레이크가 코드보다 먼저 고정돼 있습니다.</p></span></a><a class="entry" href="problems.html"><span class="n">02</span><span><h3>재출제 문제 8개</h3><p>지문을 처음부터 새로 썼습니다. 각 문제에는 표준 해법이 그대로는 안 통하게 만드는 비틀기가 하나씩 들어 있습니다.</p></span></a><a class="entry" href="bench.html"><span class="n">03</span><span><h3>벤치마크</h3><p>언어 순위표가 아닙니다. 점근 복잡도가 같으니 갈리는 것은 상수이고, 그 상수가 어디서 오는지가 관찰 대상입니다.</p></span></a><a class="entry" href="what-broke.html"><span class="n">04</span><span><h3>무엇이 깨졌나</h3><p>여섯 구현이 갈린 지점 전부의 기록입니다. 성공담이 아니라 실패의 목록이고, 게이트에 실제로 걸린 것만 적었습니다.</p></span></a><a class="entry" href="spec.html"><span class="n">05</span><span><h3>실행 계약</h3><p>여섯 구현이 같은 문제를 풀게 만드는 규약. 계약이 없으면 벤치마크는 알고리즘이 아니라 각자의 I/O 를 잽니다.</p></span></a><a class="entry" href="assets/algorithms-polyglot.pdf"><span class="n">06</span><span><h3>해설 이북 (PDF)</h3><p>여기 실린 내용을 여덟 장으로 다시 엮은 한국어 해설서. 사이트를 읽지 않아도 혼자 읽힙니다.</p></span></a></div>
+</section>
+
+<section class="section">
+  <h2>측정 환경</h2>
+  <div class="prose">
+    <p>환경 없는 벤치마크는 주장입니다. 아래 값은 결과 파일에 그대로 박혀 있습니다.</p>
+  </div>
+  <div class="tablewrap"><table><tbody>
+    <tr><td>os</td><td><code>macOS-26.5.2-arm64-arm-64bit</code></td></tr><tr><td>machine</td><td><code>arm64</code></td></tr><tr><td>cpu</td><td><code>Apple M3 Pro</code></td></tr><tr><td>cores</td><td><code>12</code></td></tr><tr><td>memory</td><td><code>38654705664</code></td></tr><tr><td>python</td><td><code>3.9.23</code></td></tr><tr><td>go</td><td><code>go version go1.24.2 darwin/arm64</code></td></tr><tr><td>rustc</td><td><code>rustc 1.88.0 (6b00bc388 2025-06-23)</code></td></tr><tr><td>cc</td><td><code>Apple clang version 16.0.0 (clang-1600.0.26.6)</code></td></tr><tr><td>java</td><td><code>openjdk version &quot;21.0.12&quot; 2026-07-21</code></td></tr>
+  </tbody></table></div>
+</section>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

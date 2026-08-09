@@ -1,0 +1,53 @@
+name: Build and deploy the learning site
+
+# The site is generated from the repository's own sources, so it is rebuilt here
+# rather than trusted from the committed copy. If a source document changes and
+# nobody reruns the generator locally, this job still ships the current version.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # No dependencies to install: the generator and its Markdown renderer are
+      # standard library only, the same rule the test tooling follows.
+      - name: Build site
+        run: python3 tools/build_site.py --out _site
+
+      # build_site.py exits non-zero on a dead internal link, an unrendered
+      # Markdown block, a missing or duplicated H1, or an attribute that swallowed
+      # its own tag. A broken page fails the job instead of being published.
+      - name: Verify
+        run: python3 tools/build_site.py --check
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

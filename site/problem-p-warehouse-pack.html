@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>창고 적재 — algorithms-polyglot</title>
+<meta name="description" content="창고 적재 - 그룹 배낭. 카테고리당 **최대 한 개**">
+<meta property="og:title" content="창고 적재 — algorithms-polyglot">
+<meta property="og:description" content="창고 적재 - 그룹 배낭. 카테고리당 **최대 한 개**">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">p-warehouse-pack &middot; 그룹 배낭</p>
+  <h1>창고 적재</h1>
+  <p class="lede">카테고리당 **최대 한 개**</p>
+  <p class="meta">구현: <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems.cpp">C++</a></p>
+</div>
+<section class="section"><h2>문제</h2><div class="prose wide"><p><strong>기법</strong>: 그룹 배낭 · <strong>근간</strong>: <code>knapsack-01</code> · <strong>난이도</strong>: 중상</p>
+<p>용량 <code>capacity</code>인 화물칸에 물건을 싣는다. 물건 <code>i</code>는 <code>[weight, value, category]</code>다. 조건이 하나 붙는다.</p>
+<p><strong>같은 <code>category</code>에서는 최대 한 개만 실을 수 있다.</strong> (같은 종류를 여러 개 싣는 것이 통관상 금지돼 있다고 생각하면 된다.)</p>
+<p>무게 합이 <code>capacity</code> 이하이면서 가치 합이 최대가 되게 하라.</p>
+<h3 id="입력">입력</h3>
+<pre class="lang-json"><code>{&quot;items&quot;: [[3, 4, 0], [4, 5, 0], [5, 6, 1], [2, 3, 1]], &quot;capacity&quot;: 10}</code></pre>
+<ul><li><code>1 &lt;= n &lt;= 2000</code>, <code>1 &lt;= capacity &lt;= 10000</code>, <code>1 &lt;= weight</code>, <code>0 &lt;= value &lt;= 10^6</code></li><li><code>category</code>는 0 이상의 정수이고 연속하지 않을 수 있다.</li></ul>
+<h3 id="출력">출력</h3>
+<pre class="lang-json"><code>{&quot;value&quot;: 11, &quot;chosen&quot;: [1, 2]}</code></pre>
+<p><code>chosen</code>은 인덱스 오름차순. 최대 가치가 여럿이면 <strong>인덱스 수열이 사전순으로 가장 작은</strong> 것을 낸다.</p>
+<h3 id="예제-풀이">예제 풀이</h3>
+<p>카테고리 0은 <code>{0: (3,4), 1: (4,5)}</code>, 카테고리 1은 <code>{2: (5,6), 3: (2,3)}</code>. 각 카테고리에서 최대 하나씩이므로 조합은 넷뿐이다.</p>
+<div class="tablewrap"><table><thead><tr><th>선택</th><th>무게</th><th>가치</th></tr></thead><tbody><tr><td>0 + 2</td><td>8</td><td>10</td></tr><tr><td>0 + 3</td><td>5</td><td>7</td></tr><tr><td><strong>1 + 2</strong></td><td><strong>9</strong></td><td><strong>11</strong></td></tr><tr><td>1 + 3</td><td>6</td><td>8</td></tr></tbody></table></div>
+<p>용량 10 안에서 최대는 11.</p>
+<h3 id="0-1-배낭과-무엇이-다른가">0/1 배낭과 무엇이 다른가</h3>
+<p>평범한 0/1 배낭은 물건을 하나씩 훑으며 <code>dp[w] = max(dp[w], dp[w - weight] + value)</code>를 갱신한다. 카테고리 제약을 넣으면 <strong>이 갱신을 물건 단위로 하면 안 된다.</strong> 같은 카테고리의 물건 둘을 연달아 처리하는 순간 둘 다 담긴 상태가 만들어지기 때문이다.</p>
+<p>바꾸는 것은 루프의 층위 하나다. 바깥 루프를 <strong>카테고리 단위</strong>로 돌리고, 한 카테고리를 처리할 때는 <strong>그 카테고리에 들어가기 전의 <code>dp</code></strong>를 읽어서 새 <code>dp</code>를 만든다.</p>
+<pre><code>for each category C:
+    prev = dp                       # C를 건드리기 전 상태 (복사)
+    for each item i in C:
+        for w in capacity .. item.weight:
+            dp[w] = max(dp[w], prev[w - weight[i]] + value[i])</code></pre>
+<p>핵심은 안쪽에서 <code>dp</code>가 아니라 <code>prev</code>를 읽는다는 것이다. <code>dp</code>를 읽으면 같은 카테고리의 앞선 물건이 이미 반영된 값을 다시 쓰게 되어 한 카테고리에서 둘을 담는다.</p>
+<h3 id="함정">⚠️ 함정</h3>
+<ul><li>0/1 배낭에서 익숙한 <strong>역방향 무게 루프만으로는 이 제약을 못 막는다.</strong> 역방향 루프는 "같은</li></ul>
+<p>물건을 두 번 담는 것"을 막을 뿐, "같은 카테고리의 <em>다른</em> 물건을 담는 것"은 막지 못한다. 둘은 다른 문제다.</p>
+<ul><li><code>category</code>가 0..k-1로 연속한다고 가정하지 마라. 정렬하거나 해시로 묶어라.</li><li>사전순 최소 타이브레이크는 역추적 방향에 달렸다. 뒤에서부터 복원하며 "제외"를 우선하는 흔한</li></ul>
+<p>방법은 <strong>사전순 최소를 주지 않는다</strong>(26개 구현에서 이미 겪은 실패다 — <code>spec/SCHEMAS.md</code>의 <code>knapsack-01</code> 항목 참고). 접미사 DP를 만들고 앞에서부터 "이 인덱스를 넣어도 최적해가 남는가"를 물으며 전진하는 방식이 이 타이브레이크에 대해 옳다.</p></div></section><section class="section"><h2>해설</h2><div class="prose wide"><blockquote><p>이 해설은 특별하다. <strong>여섯 구현 중 넷이 이 문제 하나에서 깨졌고</strong>, 넷 다 서로의 코드를 보지 않은 채 각기 다른 방향으로 같은 벽에 부딪혔다. 아래는 추측이 아니라 그 기록이다.</p></blockquote>
+<h3 id="값을-구하는-부분은-아무도-안-틀렸다">값을 구하는 부분은 아무도 안 틀렸다</h3>
+<p>먼저 분명히 해두자. <strong>여섯 구현 전부가 최대 가치를 처음부터 정확히 계산했다.</strong> 카테고리당 하나라는 제약을 배낭 DP에 얹는 것은 어렵지 않다. 바깥 루프를 카테고리 단위로 돌리고, 한 카테고리를 처리할 때 그 카테고리에 들어가기 전의 표를 읽으면 된다.</p>
+<pre><code>for each category C:
+    prev = dp                       # C를 건드리기 전 스냅샷
+    for each item i in C:
+        for w in capacity .. weight[i]:
+            dp[w] = max(dp[w], prev[w - weight[i]] + value[i])</code></pre>
+<p>안쪽에서 <code>dp</code>가 아니라 <code>prev</code>를 읽는 한 줄이 전부다. 여기서 넘어진 구현은 없었다.</p>
+<h3 id="깨진-건-전부-어느-것을-골랐는지-쪽이다">깨진 건 전부 "어느 것을 골랐는지" 쪽이다</h3>
+<p>문제는 <code>value</code>가 아니라 <code>chosen</code>이었다. 그리고 <strong>바로 그 점이 이 문제를 위험하게 만든다.</strong></p>
+<p>값이 맞으면 대부분의 검사가 통과한다. 스키마도 맞고, 크래시도 없고, 개수도 그럴듯하다. 틀린 것은 <strong>여러 최적해 중 어느 것을 내놓았느냐</strong>뿐인데, 그건 답을 이미 아는 사람만 알아본다.</p>
+<p>여섯 중 넷이 이 지점에서 깨졌고, 넷 다 <strong>브루트포스 대조로만</strong> 찾았다. 자기 코드를 다시 읽어서 찾은 사람은 한 명도 없다.</p>
+<h3 id="넷이-각기-다른-방향으로-도착한-같은-지점">넷이 각기 다른 방향으로 도착한 같은 지점</h3>
+<h4 id="방향-1---카테고리-블록-순서를-잘못-잡음">방향 1 - 카테고리 블록 순서를 잘못 잡음</h4>
+<p>카테고리를 블록으로 묶어 처리할 때, 블록의 순서를 "그 카테고리의 마지막 등장 인덱스" 기준으로 정했다. <strong>값은 맞다.</strong> 어떤 순서로 처리해도 최대 가치는 같으니까. 그런데 역추적이 그 순서를 따라가면 사전순 최소가 안 나온다.</p>
+<p>브루트포스가 찾아낸 반례:</p>
+<pre><code>items = [(5,3,cat1), (4,3,cat0), (4,3,cat1)],  capacity = 7</code></pre>
+<p>셋 다 단독으로 가치 3이라 최적해가 여럿이고, 인덱스 사전순 최소는 <code>[0]</code>이다. 마지막-등장 순서로 복원하면 <code>[1]</code>이 나온다. (첫-등장 순서도 다른 입력에서 마찬가지로 실패한다.)</p>
+<h4 id="방향-2---이-카테고리만-제외-가-실제로는-앞의-전부를-제외">방향 2 - "이 카테고리만 제외"가 실제로는 앞의 전부를 제외</h4>
+<p>수정 시도에서 <code>table[idx+1]</code>을 써서 "이 물건의 카테고리만 빼고 계산"하려 했다. 이 표는 <strong><code>idx</code> 이전에 처리된 모든 카테고리가 이미 반영되지 않은</strong> 상태라, 하나가 아니라 앞의 전부를 잃는다.</p>
+<p>아직 온전히 남아 있는 카테고리까지 없는 셈 치고 계산하니 달성 가능한 값이 과소평가되고, 후보 검사가 통과하지 못한다.</p>
+<h4 id="방향-3---표를-다시-만들며-확정한-카테고리를-잊음">방향 3 - 표를 다시 만들며 확정한 카테고리를 잊음</h4>
+<p>방향 2를 고친 뒤에도 틀렸다. 표를 새로 만들 때 <strong>지금 시험 중인 물건의 카테고리만</strong> 제외하고, 앞서 이미 확정한 카테고리들은 잊었다. 금지됐어야 할 카테고리가 자기 뒤쪽 등장을 통해 되살아나 "도울" 수 있게 된다.</p>
+<pre><code>items = [(1,0,1),(3,2,1),(5,8,1),(2,3,1),(1,6,0),(6,2,1),(4,3,1),(4,3,1)],  capacity = 12</code></pre>
+<p>인덱스 2로 카테고리 1을 확정한 뒤 인덱스 4(카테고리 0)를 시험하는데, 새로 만든 표가 인덱스 6·7을 통해 카테고리 1을 다시 쓰게 해준다. 목표치와 비교가 어긋나 물건이 잘못 제외되고 답이 과소평가된다.</p>
+<h4 id="방향-4---두-카테고리가-동시에-활성일-때-이중-계상">방향 4 - 두 카테고리가 동시에 활성일 때 이중 계상</h4>
+<p>다른 구현자는 "이 카테고리를 제외한" 접미사 배열을 하나 두고 물건을 접어 넣으며 갱신했다. <strong>다중 물건 카테고리가 둘 이상 동시에 활성이면</strong> 카테고리 A의 물건이 카테고리 B의 제외 배열에 일반 배낭 결합으로 들어가는데, 그 배열은 A가 이미 자기 자리를 썼다는 사실을 모른다.</p>
+<p>6물건 3카테고리에서 계산값 17, 실제 최적 14.</p>
+<h4 id="그리고-가장-진단하기-쉬운-형태">그리고 가장 진단하기 쉬운 형태</h4>
+<p>두 구현은 <strong><code>value</code>는 정확한데 <code>chosen</code>이 빈 배열</strong>로 나왔다. 후보 검사가 한 번도 통과하지 못한 것이다. 미묘하게 틀린 답보다 오히려 낫다 - 눈에 띄니까. 원인은 시험 중인 물건 <strong>자신의 카테고리</strong>를 가정 계산에서 빼지 않아, 같은 카테고리의 다른 물건이 이중 계상되면서 달성 가능성이 과소평가된 것이었다.</p>
+<h3 id="옳은-모양">옳은 모양</h3>
+<p>역추적을 뒤에서부터 하지 마라. <strong>접미사 DP를 만들고 앞에서부터 전진하며 묻는다.</strong></p>
+<pre><code>used = {}                        # 이미 확정한 카테고리들
+for i in 0 .. n-1:
+    if category[i] in used: continue
+    # i를 넣어도 최적 완성이 남는가?
+    rest = 최적값( 인덱스 i+1.. ,  용량 - weight[i] ,  금지 = used ∪ {category[i]} )
+    if value[i] + rest == 남은목표:
+        확정(i); used.add(category[i]); 남은목표 -= value[i]</code></pre>
+<p>두 가지가 동시에 지켜져야 한다.</p>
+<ol><li>금지 집합은 <strong><code>used</code>와 현재 시험 중인 카테고리를 합집합</strong>으로. 하나만 빼면 방향 3·4가 난다.</li><li>앞에서부터 전진하며 "넣을 수 있으면 넣는다". 이래야 인덱스 사전순 최소가 나온다.</li></ol>
+<p><code>spec/problem-schemas.md</code>의 관례도 기억하라 - 두 후보가 다 최적이고 하나가 다른 하나의 접두사이면 <strong>긴 쪽이 작다.</strong> 공짜로 넣을 수 있는 인덱스는 넣는다. 문자열 접두사 규칙의 반대다.</p>
+<h3 id="대가를-정직하게">대가를 정직하게</h3>
+<p>이 방식은 후보마다 제한된 접미사 표를 다시 만든다. 한 구현은 대략 <code>O(n²·capacity)</code>가 되어 가장 큰 벡터(600물건, 용량 2000, 40카테고리)에서 <strong>20초</strong>가 걸렸다. 다른 구현은 같은 입력을 <strong>150ms</strong>에 끝냈다 - 표를 매번 통째로 재구성하는 대신 필요한 부분만 다시 계산해서다.</p>
+<p>둘 다 정답이다. 이 문제에서 "맞는 답"과 "빠른 답"은 다른 작업이고, 먼저 맞춘 뒤에 빠르게 하는 순서가 옳다. 느린 쪽 구현자는 그 사실을 감추지 않고 보고했다.</p>
+<h3 id="이-문제에서-가져갈-것">이 문제에서 가져갈 것</h3>
+<p>카테고리 제약은 <strong>역방향 무게 루프로 막을 수 없다.</strong> 그 루프는 "같은 물건을 두 번 담는 것"을 막을 뿐, "같은 카테고리의 <em>다른</em> 물건을 담는 것"은 못 막는다. 둘은 다른 문제인데 코드에서는 비슷해 보인다.</p>
+<p>그리고 더 큰 것: <strong>최적값이 맞다는 것은 선택이 맞다는 뜻이 아니다.</strong> 여러 최적해가 있는 문제를 낼 때 타이브레이크를 정하지 않으면, 서로 다른 여섯 답이 전부 "정답"이 된다. 정해두면 여섯이 같은 답을 내고, 그때부터 불일치는 버그를 가리킨다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 0/1 배낭에 상호배타 그룹 제약을 얹은 그룹 배낭(group knapsack).</p>
+<p>값을 최대화하는 부분집합을 무게 상한 아래에서 고르는 형태 자체는 <code>knapsack-01</code>과 같은 가족이다. 이 문제가 그 위에 재출제로서 성립하는 근거는 세 가지다.</p>
+<p><strong>(a) 배경이 새롭다.</strong> 화물칸에 물건을 싣는 설정과 "같은 카테고리에서는 통관상 하나만"이라는 제약은 표면적인 이야기고, 알고리즘 뼈대와는 독립적으로 갈아 끼운 것이다.</p>
+<p><strong>(b) 추가된 제약이 풀이의 모양을 실제로 바꾼다 - 이 항목이 이 문제에서 특히 강하다.</strong> 평범한 0/1 배낭은 무게 루프를 역방향(<code>capacity</code>에서 <code>weight</code>까지 내려가며)으로 돌려서 "같은 물건을 두 번 담는 것"을 막는다. 카테고리 제약이 붙으면 이 방어가 통하지 않는다. 역방향 루프가 막는 것은 정확히 "같은 인덱스를 재사용하는 것"뿐이고, "같은 카테고리의 <strong>다른</strong> 물건을 담는 것"은 전혀 다른 문제라서 그 루프로는 못 막는다. 그래서 바깥 루프를 카테고리 단위로 다시 짜고, 한 카테고리를 처리하는 동안에는 그 카테고리에 들어가기 전 시점의 DP 표(스냅샷)를 읽어야 한다 - 물건 단위 루프를 카테고리 단위 루프로 바꾸는 것은 사소한 변형이 아니라 알고리즘의 불변식 자체를 바꾸는 일이다.</p>
+<p>같은 강도로, 선택된 인덱스 집합의 타이브레이크(사전순 최소)가 이 제약과 결합하면서 표준 역추적 기법을 무력화시켰다. "뒤에서부터 복원하며 제외를 우선한다"는 흔한 방법은 카테고리 제약이 없는 순수 0/1 배낭에서도 사전순 최소를 보장하지 못하는데, 카테고리 제약까지 겹치면 실패 지점이 늘어난다. 실제로 여섯 개의 독립 구현 중 넷이 바로 이 지점(어느 카테고리를 이미 확정했는지를 추적하며 앞에서부터 전진하는 접미사 DP 대신, 뒤에서부터 역추적하거나 카테고리 제외 범위를 잘못 계산하는 방식)에서 값은 맞고 선택 집합만 틀리는 형태로 갈렸다. 값이 맞아 검증기 대부분을 통과하면서도 답이 틀리는 조합이라 발견이 특히 늦었다.</p>
+<p><strong>(c) 왜 기법이 여전히 성립하는가.</strong> 카테고리 단위로 다시 짠 바깥 루프도, 결국 "이 물건을 넣을지 말지"를 묻는 배낭 DP의 전이 자체는 그대로다. 스냅샷을 읽는 한 줄만 정확하면 최적값 계산은 0/1 배낭의 자연스러운 확장으로 남고, 제약이 알고리즘을 다른 것으로 바꾼 게 아니라 루프의 층위 하나를 바꿨을 뿐이라는 점에서 이 기법이 여전히 이 문제의 정답이라고 말할 수 있다.</p></div></section>
+<a class="backlink" href="problems.html">← 문제 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

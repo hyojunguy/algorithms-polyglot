@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신호 감쇠쌍 — algorithms-polyglot</title>
+<meta name="description" content="신호 감쇠쌍 - 분할정복 카운팅. 역순쌍이 아니라 **2배 이상** 감쇠한 쌍">
+<meta property="og:title" content="신호 감쇠쌍 — algorithms-polyglot">
+<meta property="og:description" content="신호 감쇠쌍 - 분할정복 카운팅. 역순쌍이 아니라 **2배 이상** 감쇠한 쌍">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">p-signal-decay &middot; 분할정복 카운팅</p>
+  <h1>신호 감쇠쌍</h1>
+  <p class="lede">역순쌍이 아니라 **2배 이상** 감쇠한 쌍</p>
+  <p class="meta">구현: <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems.cpp">C++</a></p>
+</div>
+<section class="section"><h2>문제</h2><div class="prose wide"><p><strong>기법</strong>: 분할정복 카운팅 · <strong>근간</strong>: <code>mergesort</code> · <strong>난이도</strong>: 중</p>
+<p>전파 관측소가 일정 간격으로 신호 세기를 기록한다. <code>strength[i]</code>는 <code>i</code>번째 측정값이고, 배열은 시간순이다.</p>
+<p>두 시각 <code>i &lt; j</code>에 대해 신호가 <strong>절반 이하로 떨어졌으면</strong>, 즉</p>
+<pre><code>strength[i] &gt;= 2 × strength[j]</code></pre>
+<p>이면 <code>(i, j)</code>를 <strong>감쇠쌍</strong>이라 한다. 감쇠쌍의 개수를 구하라.</p>
+<h3 id="입력">입력</h3>
+<pre class="lang-json"><code>{&quot;strength&quot;: [8, 3, 9, 4, 1]}</code></pre>
+<ul><li><code>1 &lt;= n &lt;= 200000</code></li><li><code>0 &lt;= strength[i] &lt;= 10^9</code></li></ul>
+<h3 id="출력">출력</h3>
+<pre class="lang-json"><code>{&quot;pairs&quot;: 7}</code></pre>
+<h3 id="예제-풀이">예제 풀이</h3>
+<p><code>[8, 3, 9, 4, 1]</code>에서 감쇠쌍은 다음 7개다.</p>
+<div class="tablewrap"><table><thead><tr><th>쌍</th><th>값</th><th>판정</th></tr></thead><tbody><tr><td>(0,1)</td><td>8 ≥ 2×3=6</td><td>✓</td></tr><tr><td>(0,3)</td><td>8 ≥ 2×4=8</td><td>✓ (등호 포함)</td></tr><tr><td>(0,4)</td><td>8 ≥ 2×1=2</td><td>✓</td></tr><tr><td>(1,4)</td><td>3 ≥ 2×1=2</td><td>✓</td></tr><tr><td>(2,3)</td><td>9 ≥ 2×4=8</td><td>✓</td></tr><tr><td>(2,4)</td><td>9 ≥ 2×1=2</td><td>✓</td></tr><tr><td>(3,4)</td><td>4 ≥ 2×1=2</td><td>✓</td></tr></tbody></table></div>
+<p>아닌 것은 셋뿐이다: <code>(0,2)</code>는 <code>8 ≥ 18</code>, <code>(1,2)</code>는 <code>3 ≥ 18</code>, <code>(1,3)</code>은 <code>3 ≥ 8</code>이 모두 거짓이다.</p>
+<blockquote><p>이 표의 초판은 답을 6이라 적고 <code>(3,4)</code>를 아닌 쪽에 넣었다. <code>4 ≥ 2</code>는 참이므로 틀렸다. 구현자가 브루트포스와 대조하다 찾아냈다 — 손으로 센 예제는 이렇게 틀린다. 코드가 세게 하라.</p></blockquote>
+<h3 id="왜-병합정렬인가">왜 병합정렬인가</h3>
+<p><code>n</code>이 20만이라 이중 루프(4×10^10회)는 불가능하다. 병합정렬이 배열을 반으로 나눠 각각 정렬하는 동안, <strong>왼쪽 절반의 <code>i</code>와 오른쪽 절반의 <code>j</code>로 이루어진 쌍</strong>은 정확히 한 번씩만 후보가 된다. 양쪽이 이미 정렬돼 있으므로 이 교차 쌍을 두 포인터로 한 번에 훑어 셀 수 있다.</p>
+<h3 id="함정-세는-일을-비교-안에-끼워-넣지-마라">⚠️ 함정 — 세는 일을 비교 안에 끼워 넣지 마라</h3>
+<p>역순쌍(inversion) 세기는 병합의 <code>while</code> 루프 안에서 "오른쪽 원소를 꺼낼 때 왼쪽에 남은 개수"를 더하면 된다. <strong>이 문제는 그렇게 풀리지 않는다.</strong> 병합이 쓰는 비교는 <code>L[a] &gt; R[b]</code>인데 우리가 세야 하는 조건은 <code>L[a] &gt;= 2*R[b]</code>라서, 한 비교가 두 가지 판정을 동시에 해줄 수 없다.</p>
+<p>병합하기 <strong>전에</strong> 두 포인터로 감쇠쌍을 세는 별도 스캔을 한 번 돌리고, 그다음 평소대로 병합하라. 전체는 여전히 O(n log n)이다.</p>
+<p><code>strength[j] == 0</code>이면 <code>strength[i] &gt;= 0</code>은 항상 참이므로 앞의 모든 원소가 쌍이 된다. 0이 여럿 들어간 입력에서 답이 급격히 커지니 누적합이 32비트를 넘는지 확인하라 — <code>n=200000</code>이 전부 0이면 답은 약 2×10^10으로 <code>int</code> 범위 밖이다.</p></div></section><section class="section"><h2>해설</h2><div class="prose wide"><h3 id="이-문제가-실제로-시험하는-것">이 문제가 실제로 시험하는 것</h3>
+<p><code>n &lt;= 200000</code>이라 이중 루프(4×10^10회)는 불가능하다. 역순쌍(inversion) 세기와 모양이 닮았으니 병합정렬의 <code>while</code> 루프 안에 카운트를 끼워 넣고 싶어지는데, 이 문제는 그렇게 풀리지 않는다. 병합이 쓰는 비교는 <code>L[a] &gt; R[b]</code>고 우리가 세야 하는 조건은 <code>L[a] &gt;= 2*R[b]</code>라서, 한 번의 비교가 두 판정을 동시에 해줄 수 없다. 그래서 병합하기 <strong>전에</strong> 두 포인터로 감쇠쌍만 세는 별도 스캔을 한 번 돌리고, 그다음 평소대로 병합해야 한다. 왼쪽 절반의 <code>i</code>와 오른쪽 절반의 <code>j</code>로 이루어진 쌍은 이 스캔에서 정확히 한 번씩만 후보가 되고, 전체는 여전히 O(n log n)이다. 여기서 갈린 구현은 없었다 - 이건 스펙 자체가 문제였다.</p>
+<h3 id="실제로-깨진-곳---지문의-손으로-센-예제가-틀렸다">실제로 깨진 곳 - 지문의 손으로 센 예제가 틀렸다</h3>
+<p><code>[8, 3, 9, 4, 1]</code>에 대해 지문 초판은 답을 6이라 적고, 아닌 쌍 목록에 <code>(3,4)</code>를 넣었다.</p>
+<pre><code>strength = [8, 3, 9, 4, 1]
+(3,4):  strength[3]=4,  strength[4]=1
+4 &gt;= 2*1 = 2   -&gt;  참</code></pre>
+<p><code>4 &gt;= 2</code>는 참이므로 <code>(3,4)</code>는 감쇠쌍이고, 정답은 6이 아니라 <strong>7</strong>이다. 구현자가 자기 코드를 브루트포스와 대조하다가 찾아냈다. 코드를 다시 읽어서 찾은 게 아니다 - 손으로 만든 표는 이렇게 틀리고, 아무도 실행하지 않으니 스스로 드러나지 않는다. 알고리즘 쪽에서 어떤 구현도 이 문제로 갈리지 않았다는 사실이 오히려 이 교훈을 더 뚜렷하게 만든다. 여섯 개의 독립 구현이 전부 같은 값(7)을 내놓았는데, 지문만 혼자 다른 숫자를 말하고 있었다.</p>
+<h3 id="오버플로-함정도-이름값을-못-했다">⚠️ 오버플로 함정도 이름값을 못 했다</h3>
+<p><code>strength[j] == 0</code>이면 <code>strength[i] &gt;= 0</code>은 항상 참이라 그 앞의 모든 원소가 쌍이 된다. 0이 많이 들어간 입력에서는 누적 카운트가 32비트를 훌쩍 넘을 수 있어, 오버플로를 검증하려는 함정 벡터가 만들어졌다. 그런데 처음 만든 벡터는 <code>n=60000</code>짜리로, 나올 수 있는 최대 카운트가 약 <code>1.8×10^9</code>였다. <code>INT32_MAX</code>(약 <code>2.147×10^9</code>)보다 작다. 32비트로 일부러 잘라낸 버전을 돌려도 정답이 그대로 나왔다는 뜻이고, 함정이 함정 노릇을 못 하고 있었다는 뜻이다. 벡터를 <code>n=200000</code>(전부 0이면 카운트가 약 <code>2×10^10</code>)으로 키우고서야 오버플로가 실제로 답을 바꾸게 됐다.</p>
+<p>이 함정과 위의 지문 오류를 나란히 놓으면 같은 하나의 사실을 가리킨다. <strong>정수 상한을 넘는지, 예제 계산이 맞는지 - 둘 다 사람이 "맞겠지"로 넘기기 쉬운 자리이고, 둘 다 실행해서 대조해야만 드러난다.</strong> 이 문제는 컴파일러도 타입 검사도 걸리지 않았다. 걸린 건 브루트포스 대조와 일부러 망가뜨린 mutant 실행뿐이었다.</p>
+<h3 id="옳은-모양">옳은 모양</h3>
+<ol><li>왼쪽·오른쪽 절반을 각각 재귀로 정렬하기 <strong>전에</strong>, 정렬된 두 절반을 두 포인터로 훑어</li></ol>
+<p><code>strength[i] &gt;= 2*strength[j]</code>를 만족하는 교차 쌍의 개수를 센다.</p>
+<ol><li>그다음 통상적인 병합을 수행한다(카운트와 무관하게).</li><li>누적 카운트는 64비트로 잡는다. <code>2 * strength[j]</code>는 입력 상한이 <code>10^9</code>라 64비트에서</li></ol>
+<p>절대 넘치지 않지만, 답 자체(<code>pairs</code>)는 <code>n=200000</code> 전부 0인 입력에서 약 <code>2×10^10</code>까지 커질 수 있다.</p>
+<h3 id="이-문제에서-가져갈-것">이 문제에서 가져갈 것</h3>
+<p>역순쌍 세기의 익숙한 형태에 기대어 "병합 루프 안에서 세면 되겠지"라고 넘기면, 비교 조건이 살짝 다르다는 사실을 놓친다. 그리고 지문에 박힌 손 계산 표는 실행되지 않는 한 스스로 틀렸다는 신호를 주지 않는다 - 여섯 개의 독립 구현이 하나같이 다른 답을 낼 때, 의심해야 할 것은 항상 구현 쪽만이 아니다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 분할정복 카운팅(divide-and-conquer counting), <code>mergesort</code> 근간 위에서 스케일된 비교 조건으로 쌍을 센다.</p>
+<p>이 문제를 재출제로 인정하는 근거는 다음 세 가지다.</p>
+<ol><li><strong>설정이 새롭다.</strong> 전파 관측소의 시계열 신호 세기로 배경을 바꿨다. 표면적으로는</li></ol>
+<p>"정렬하며 쌍을 센다"는 흔한 뼈대지만, 시간순 배열이라는 프레이밍이 역순쌍과는 다른 질문("무엇이 왜 감쇠했나")을 던진다.</p>
+<ol><li><strong>추가한 제약이 서사가 아니라 풀이의 모양을 바꾼다.</strong> 판정 조건이 `strength[i] &gt;</li></ol>
+<p>strength[j]<code>가 아니라 </code>strength[i] &gt;= 2 * strength[j]<code>다. 역순쌍 세기는 병합의 </code>while<code> 루프 비교(</code>L[a] &gt; R[b]`)에 카운트를 얹기만 하면 되지만, 스케일된 조건은 같은 비교로 두 가지 판정을 동시에 할 수 없다. 그래서 병합 <strong>전에</strong> 정렬된 두 절반을 두 포인터로 훑는 별도 스캔이 필요해진다 - 알고리즘의 한 단계를 추가로 분리해야 하는 구조적 차이다.</p>
+<ol><li><strong>기법이 여전히 성립하는 이유를 설명할 수 있다.</strong> 왼쪽·오른쪽 절반이 각각 정렬돼</li></ol>
+<p>있으므로, 왼쪽의 <code>i</code>와 오른쪽의 <code>j</code>로 이루어진 교차 쌍은 두 포인터가 각 배열을 한 번씩만 훑어도 전부 정확히 한 번 후보가 된다. 분할정복의 "부분 문제가 이미 정렬돼 있다"는 불변식이 비교 조건이 바뀌어도 그대로 유지되기 때문에 O(n log n)이 깨지지 않는다.</p>
+<p><code>strength[j] == 0</code>일 때 앞의 모든 원소가 쌍이 된다는 점과, <code>n=200000</code>에 값이 전부 0이면 누적 카운트가 32비트를 훌쩍 넘는다는 점은 <code>spec/problem-schemas.md</code>에 명시돼 있다.</p></div></section>
+<a class="backlink" href="problems.html">← 문제 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

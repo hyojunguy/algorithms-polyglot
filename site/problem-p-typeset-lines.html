@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조판 — algorithms-polyglot</title>
+<meta name="description" content="조판 - 분할 DP. **마지막 줄은 비용 0**">
+<meta property="og:title" content="조판 — algorithms-polyglot">
+<meta property="og:description" content="조판 - 분할 DP. **마지막 줄은 비용 0**">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">p-typeset-lines &middot; 분할 DP</p>
+  <h1>조판</h1>
+  <p class="lede">**마지막 줄은 비용 0**</p>
+  <p class="meta">구현: <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems.cpp">C++</a></p>
+</div>
+<section class="section"><h2>문제</h2><div class="prose wide"><p><strong>기법</strong>: 분할 DP · <strong>근간</strong>: <code>text-segmentation</code> · <strong>난이도</strong>: 중상</p>
+<p>폭이 <code>line_width</code>인 단에 단어들을 순서대로 배치한다. 한 줄에는 <strong>연속한</strong> 단어들만 들어가고, 단어 사이에는 폭 1의 공백이 <strong>정확히 하나</strong> 들어간다. 줄의 사용 폭이 <code>line_width</code>를 넘으면 안 된다.</p>
+<p>한 줄에 <code>w[i..j]</code>를 넣었을 때 남는 칸을 <code>slack</code>이라 하면 그 줄의 비용은 <code>slack³</code>이다. <strong>단, 마지막 줄의 비용은 0이다.</strong></p>
+<p>총비용을 최소로 하는 줄 나누기를 구하라.</p>
+<h3 id="입력">입력</h3>
+<pre class="lang-json"><code>{&quot;widths&quot;: [3, 2, 2, 5], &quot;line_width&quot;: 6}</code></pre>
+<ul><li><code>1 &lt;= n &lt;= 5000</code>, <code>0 &lt; widths[i] &lt;= line_width &lt;= 10^4</code></li></ul>
+<h3 id="출력">출력</h3>
+<pre class="lang-json"><code>{&quot;cost&quot;: 28, &quot;breaks&quot;: [0, 1, 3]}</code></pre>
+<p><code>breaks[k]</code>는 <code>k</code>번째 줄의 <strong>첫 단어 인덱스</strong>다. <code>breaks[0]</code>은 항상 0. 최소 비용이 여럿이면 <code>breaks</code>가 <strong>사전순으로 가장 작은</strong> 것을 낸다. 단어가 없으면 <code>{"cost": 0, "breaks": []}</code>.</p>
+<h3 id="예제-풀이">예제 풀이</h3>
+<div class="tablewrap"><table><thead><tr><th>나누기</th><th>줄 구성</th><th>비용</th></tr></thead><tbody><tr><td><code>[0], [1,2,3]</code></td><td><code>3</code> / <code>2 2 5</code>(폭 11 초과)</td><td>불가</td></tr><tr><td><code>[0,1], [2,3]</code></td><td><code>3 2</code>(폭 6, slack 0) / <code>2 5</code>(폭 8 초과)</td><td>불가</td></tr><tr><td><code>[0,1,2], [3]</code></td><td><code>3 2 2</code>(폭 7 초과)</td><td>불가</td></tr><tr><td><strong><code>[0,1], [2], [3]</code></strong></td><td><code>3 2</code>(slack 0) / <code>2</code>(slack 4) / <code>5</code>(마지막)</td><td>0 + 64 + 0 = 64</td></tr><tr><td><strong><code>[0], [1,2], [3]</code></strong></td><td><code>3</code>(slack 3) / <code>2 2</code>(slack 1) / <code>5</code>(마지막)</td><td>27 + 1 + 0 = 28</td></tr><tr><td><strong><code>[0], [1], [2,3]</code></strong></td><td><code>3</code>(slack 3) / <code>2</code>(slack 4) / <code>2 5</code>(폭 8 초과)</td><td>불가</td></tr></tbody></table></div>
+<p><code>3 2</code>는 <code>3 + 1 + 2 = 6</code>으로 딱 맞고, <code>2 2</code>는 <code>2 + 1 + 2 = 5</code>라 slack 1이다. 최소는 28이고 <code>breaks = [0, 1, 3]</code> — 위 출력 예시와 같다.</p>
+<p>마지막 줄이 공짜라는 규칙이 여기서 바로 값을 한다. 그 규칙이 없었다면 <code>5</code>가 놓인 마지막 줄에 slack 1이 붙어(<code>6 - 5 = 1</code>) 모든 후보의 비용이 1씩 올라가고, 순위가 바뀌지는 않지만 알고리즘은 마지막 줄을 채우려 앞줄을 비틀기 시작한다.</p>
+<h3 id="마지막-줄이-왜-공짜인가">마지막 줄이 왜 공짜인가</h3>
+<p>실제 조판에서 마지막 줄은 짧아도 어색하지 않다. 이 규칙이 없으면 알고리즘은 마지막 줄을 채우려고 앞줄들을 억지로 늘려 문서 전체를 망가뜨린다.</p>
+<p><strong>점화식에는 이 규칙이 생각보다 크게 개입한다.</strong> 흔한 실수는 모든 줄에 <code>slack³</code>을 매기고 마지막 줄만 빼는 것인데, "마지막 줄"이 어디인지는 <strong>분할이 끝나 봐야 안다.</strong> 그래서 뒤에서부터 정의하는 편이 깔끔하다.</p>
+<pre><code>best[i] = 단어 i부터 끝까지 조판하는 최소 비용
+best[n] = 0
+best[i] = min over j (i &lt; j &lt;= n, 단어 i..j-1 이 한 줄에 들어감):
+            (j == n ? 0 : slack(i, j-1)³) + best[j]</code></pre>
+<p><code>j == n</code>인 가지가 곧 "이 줄이 마지막"이라는 뜻이고, 그때만 비용이 0이다.</p>
+<h3 id="함정">⚠️ 함정</h3>
+<ul><li><code>slack</code>이 최대 10^4이므로 <code>slack³ = 10^12</code>로 32비트를 넘는다. 줄 수까지 곱하면 더 커진다.</li></ul>
+<p><strong>64비트로 누적하라.</strong></p>
+<ul><li>사전순 최소 <code>breaks</code>를 얻으려면 <code>best[i]</code>가 같을 때 <strong>더 작은 <code>j</code></strong>를 고정으로 택해야 한다.</li></ul>
+<p><code>&lt;=</code>로 갱신하면 큰 <code>j</code>가 이기고, <code>&lt;</code>로 갱신하며 <code>j</code>를 오름차순으로 훑으면 작은 <code>j</code>가 남는다. 이 한 글자가 여섯 언어의 답을 가른다.</p>
+<ul><li>공백은 단어 <strong>사이에만</strong> 들어간다. <code>w[i..j]</code>의 폭은 <code>sum(w) + (j - i)</code>이지 <code>sum(w) + (j-i+1)</code>이</li></ul>
+<p>아니다.</p></div></section><section class="section"><h2>해설</h2><div class="prose wide"><h3 id="이-문제가-실제로-묻는-것">이 문제가 실제로 묻는 것</h3>
+<p>겉모습은 익숙한 분할 DP다. 단어를 순서대로 줄에 채우고, 한 줄의 비용은 남는 칸의 세제곱이다. 표준형이라면 여기서 끝이지만, 이 문제는 규칙 하나를 더 붙인다. <strong>마지막 줄의 비용은 0이다.</strong></p>
+<p>이 한 줄이 점화식의 방향을 정한다. "마지막 줄이 어디인가"는 분할이 끝나야 알 수 있는데, 앞에서부터 채워나가는 순방향 DP는 아직 몇 줄이 남았는지, 지금 채우는 줄이 마지막이 될지 모른다. 그래서 뒤에서부터 정의해야 자연스럽다.</p>
+<pre><code>best[n] = 0
+best[i] = min over j (i &lt; j &lt;= n, 단어 i..j-1이 한 줄에 들어감):
+            (j == n ? 0 : slack(i, j-1)^3) + best[j]</code></pre>
+<p><code>j == n</code>이라는 조건 하나가 곧 "이 줄로 배열이 끝난다 = 이 줄이 마지막이다"라는 뜻이다. 흔히 저지르는 실수는 모든 줄에 비용을 매긴 뒤 총합에서 마지막 줄 몫만 빼는 것인데, 그 방식은 "마지막 줄"을 미리 안다고 가정한다. 뒤에서부터 정의하면 그 가정이 필요 없어진다.</p>
+<h3 id="마지막-줄-규칙이-값을-바꾸는-지점">마지막 줄 규칙이 값을 바꾸는 지점</h3>
+<p>문제 지문의 예제가 이 규칙의 무게를 직접 보여준다. <code>widths=[3,2,2,5]</code>, <code>line_width=6</code>에서 최적 분할은 <code>[0], [1,2], [3]</code>이고 비용은 <code>27 + 1 + 0 = 28</code>이다. 마지막 줄(<code>5</code> 하나)의 슬랙은 <code>6 - 5 = 1</code>이라 세제곱하면 1인데, 마지막 줄이 공짜이므로 이 1은 계산에서 빠진다.</p>
+<p><code>trap-last-free</code> 벡터(<code>widths=[4,4,1]</code>, <code>line_width=9</code>)는 이 규칙을 없앴을 때 <strong>총합만 바뀌는 게 아니라 어느 분할이 이기는지 자체가 바뀐다</strong>는 것을 보이려고 만들어졌다. 마지막 줄에 비용을 매기기 시작하면 알고리즘은 마지막 줄까지 억지로 채우려 앞줄들을 비틀 유인이 생긴다. 규칙이 존재하는 이유가 여기 있다 - 실제 조판에서 마지막 줄이 짧아도 어색하지 않다는 사실을, 억지로 채우지 않아도 되는 계산 규칙으로 옮긴 것이다.</p>
+<h3 id="사전순-최소-breaks와-스펙의-다른-길이-관례">사전순 최소 <code>breaks</code>와 스펙의 "다른 길이" 관례</h3>
+<p>이 저장소의 <code>spec/problem-schemas.md</code>는 사전순 비교에 대해 두 가지를 명시한다. 하나는 이 문제 지문에 직접 적혀 있는 것 - <code>best[i]</code>가 동률일 때 더 작은 <code>j</code>를 택해야 한다는 것이다. <code>&lt;=</code>로 갱신하면 더 큰 <code>j</code>가 나중에 덮어써 이기고, <code>&lt;</code>로 갱신하며 <code>j</code>를 오름차순 으로 훑으면 처음 도달한(가장 작은) <code>j</code>가 그대로 남는다. 글자 하나 차이지만 이게 사전순 최소를 만드는 전부다.</p>
+<p>다른 하나는 저장소 전체에 적용되는 관례다. 두 후보의 길이가 다르고 짧은 쪽이 긴 쪽의 접두사일 때, 이 저장소는 <strong>긴 쪽을 작다고 본다</strong> - 문자열 접두사 규칙의 반대다. 이 관례는 <code>p-warehouse-pack</code>에서 실제로 여섯 구현 중 넷을 넘어뜨렸고(공짜로 담을 수 있는 물건이 있을 때 담아야 한다는 규칙을 놓쳤다), 스펙 문서는 이 관례가 <code>p-typeset-lines</code>에도 적용된다고 명시한다.</p>
+<p>다만 이 문제에서는 그 상황 자체가 구조적으로 발생하지 않는다. 어떤 접미사가 통째로 한 줄(=마지막 줄)에 들어갈 수 있을 만큼 폭이 남아 있다면, 그 접미사를 굳이 더 잘게 쪼개는 것은 항상 손해다. 왜냐하면 접미사 전체를 한 줄로 쓸 수 있다는 것은 그 폭 사용량이 <code>line_width</code> 이하라는 뜻이고, 그 접미사의 앞부분만 잘라 새로운 줄로 만들면(그 줄은 이제 마지막이 아니게 된다) 그 줄의 폭 사용량은 원래 접미사 전체보다 반드시 더 작다 - 뒤쪽 단어들을 뺐으니까. 그러면 그 줄의 슬랙은 <code>line_width</code>에서 그 작아진 사용량을 뺀 값이라 <strong>원래 접미사가 남기는 여유보다 항상 더 크고, 0이 될 수 없다</strong>(0이 되려면 새 줄의 사용량이 <code>line_width</code>와 정확히 같아야 하는데, 이는 원래 접미사보다 사용량이 작다는 사실과 모순된다). 슬랙이 양수면 세제곱 비용도 양수다. 즉 필요 없는 분할을 추가하면 비용은 반드시 늘지, 같아지지 않는다. 무작위로 만든 3천 개의 작은 입력을 전수 브루트포스와 대조해도 이 사실은 깨지지 않았다 - 서로 다른 길이의 <code>breaks</code>가 동시에 최적인 경우 자체가 나오지 않는다.</p>
+<p>그래서 이 관례는 스펙 문서가 이 문제에도 적용된다고 적어둔 것이 맞지만, 이 문제의 비용 구조(비-마지막 줄에만 세제곱 벌점이 붙고 마지막 줄은 완전히 공짜)가 그 상황이 실제로 벌어지는 것을 막는다. <code>p-warehouse-pack</code>에서는 물건 값이 0이거나 용량이 남으면 "공짜로 더 담기"가 실제로 가능했지만, 이 문제에서는 "공짜로 줄을 더 쪼개기"가 애초에 불가능하다. 규칙은 같아도 두 문제의 비용 구조가 다르면 그 규칙이 물리는 지점도 달라진다는 뜻이다.</p>
+<h3 id="올바른-풀이-모양">올바른 풀이 모양</h3>
+<pre><code>best[n] = 0
+for i from n-1 downto 0:
+    total_width = 0
+    for j from i+1 to n:
+        total_width += widths[j-1]
+        used = total_width + (j - i - 1)      # 단어 사이 공백만, 끝에 공백 없음
+        if used &gt; line_width: break
+        slack = line_width - used
+        cost = 0 if j == n else slack**3
+        candidate = cost + best[j]
+        if candidate &lt; best[i]:                # &lt;, 오름차순 j → 최소 j가 남는다
+            best[i] = candidate
+            next[i] = j
+breaks = [0, next[0], next[next[0]], ...]      # n에 도달할 때까지</code></pre>
+<p>세 가지가 실제로 값을 가른다. 슬랙의 세제곱은 최대 <code>(10^4)^3 = 10^12</code>이라 32비트를 넘으므로 누적은 64비트로 한다. 폭 계산은 단어 사이에만 공백이 들어간다는 것을 지켜야 한다 - <code>w[i..j]</code>의 사용 폭은 <code>sum(w) + (j - i)</code>이지 <code>sum(w) + (j - i + 1)</code>이 아니다. 그리고 동률 갱신은 <code>&lt;</code>로, <code>j</code>는 오름차순으로 훑어야 사전순 최소 <code>breaks</code>가 나온다.</p>
+<h3 id="일반적인-교훈">일반적인 교훈</h3>
+<p>"마지막 원소는 규칙이 다르다"는 조건은 사소해 보이지만 점화식의 방향 자체를 정한다. 앞에서부터 채우며 "이게 마지막 줄이 될까"를 매 단계 판단하려 들지 말고, 뒤에서부터 "여기부터 끝까지의 최소 비용"을 정의하면 그 판단이 <code>j == n</code>이라는 조건 하나로 저절로 풀린다.</p>
+<p>그리고 저장소 전체에 적용되는 관례라고 해서 모든 문제에서 똑같이 위험한 것은 아니다. 관례가 실제로 문제를 일으키는지는 그 문제의 비용 구조에 달려 있다. 여기서는 직접 확인해야 했다 - "적용된다"는 문서의 문장을 그대로 믿고 넘어갔다면, 이 문제에서는 그 걱정이 실제로는 공짜였다는 사실을 놓쳤을 것이다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 분할 DP(partition/segmentation DP), 그중에서도 원소를 순서대로 연속한 구간으로 나누고 구간마다 비용 함수를 매겨 총합을 최소화하는 유형. 점화식은 통상 "i번째 원소부터 끝까지 최적으로 나누는 비용"을 뒤에서부터 정의하고, 각 구간의 경계 후보를 앞으로 훑으며 최소를 취한다. 줄바꿈, 페이지 배치, 구간 절단 문제 계열에서 반복적으로 나오는 표준 형태다.</p>
+<p>이 저장소가 이 문제를 재출제로 인정하는 근거는 셋이다.</p>
+<p><strong>설정이 새롭다.</strong> 폭이 정해진 단에 단어를 배치하는 조판 문제로 지문을 처음부터 썼다.</p>
+<p><strong>추가 제약이 풀이의 모양을 바꾼다.</strong> "마지막 줄의 비용은 0"이라는 규칙 하나가 핵심이다. 이 규칙이 없으면 점화식은 모든 구간에 똑같은 비용 함수를 적용하는 표준형으로 끝나지만, 이 규칙이 있으면 "지금 채우는 구간이 마지막인가"를 판별해야 하고, 그 판별은 분할이 끝나야 확정되는 정보다. 그래서 순방향으로는 자연스럽게 안 풀리고 뒤에서부터 정의해야 한다는 방향성 자체가 이 제약에서 나온다.</p>
+<p><strong>왜 여전히 성립하는지 설명할 수 있다.</strong> 점화식 <code>best[i] = min over j (cost(i,j) + best[j])</code>는 구간 비용 함수가 무엇이든 성립하는 골격이고, "마지막 줄은 0"이라는 규칙은 그 구간 비용 함수를 <code>j == n</code>일 때만 다르게 정의하는 조건 분기로 정확히 표현된다. 뒤에서 앞으로 채우는 방향을 쓰면 <code>best[n] = 0</code>이라는 경계값이 이미 "여기서 끝나면 공짜"라는 사실을 담고 있으므로, 그 방향을 유지하는 한 표준 분할 DP의 정당성이 그대로 넘어온다. 바뀐 것은 구간당 비용을 매기는 규칙이지, 최적 부분구조가 성립한다는 전제 자체가 아니다.</p></div></section>
+<a class="backlink" href="problems.html">← 문제 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

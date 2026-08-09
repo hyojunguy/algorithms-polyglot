@@ -13,3 +13,16 @@ impl/go/runner
 impl/c/bin/
 impl/c/runner
 impl/rust/target/
+
+# Compiled runners. `impl/go/go` was committed once by accident: it is the Go build
+# output, not source, and it is 3.3MB. Removed from tracking here; the blob stays in
+# history because rewriting a shared history costs more than the 3.3MB it saves.
+impl/go/go
+impl/java/classes/
+impl/cpp/build/
+
+# Ebook intermediates. `book/ebook.pdf` and `book/cover_final.png` are the artifacts
+# worth keeping; the LaTeX interior and the standalone cover PDF are regenerated
+# every build and only create diff noise.
+book/interior.pdf
+book/cover.pdf

@@ -22,6 +22,16 @@ Dijkstra 를 짜고 느리다고 느꼈다면, 그건 Dijkstra 가 느린 걸까
 계약이 없으면 여섯 구현은 조금씩 다른 문제를 풀기 시작하고, 그때 나온 벤치마크 숫자는
 알고리즘이 아니라 각자의 I/O 를 잰 것이 됩니다.
 
+## 읽는 두 가지 경로
+
+- **학습 사이트**: https://sylvanus4.github.io/algorithms-polyglot
+  알고리즘 26개의 스키마, 문제 8개의 지문과 해설, 벤치마크, 그리고 무엇이 깨졌는지의 기록.
+  저장소의 소스 파일에서 생성되므로 사이트와 저장소가 어긋날 수 없습니다.
+  로컬에서 보려면 `python3 tools/build_site.py && python3 -m http.server -d site 4180`.
+- **해설 이북**: [`book/ebook.pdf`](book/ebook.pdf) (51쪽)
+  같은 내용을 여덟 장으로 다시 엮은 한국어 해설서입니다. 사이트를 읽지 않아도 혼자 읽힙니다.
+  다시 만들려면 `python3 tools/build_site.py` 와 별개로 `book/chapters/*.md` 를 조판합니다.
+
 ## 검증 방식 — 골든 파일을 쓰지 않는 이유
 
 정합성 게이트는 **여섯 출력이 서로 바이트 단위로 일치하는지**를 봅니다. 기준 구현 하나를
@@ -56,10 +66,10 @@ python3 tools/bench.py            # 측정 + 환경 기록 → bench/results/
 spec/       계약과 스키마 (언어 무관 · 코드보다 먼저 고정됨)
 vectors/    공유 테스트 벡터 232개
 impl/{go,c,cpp,rust,python,java}/
-tools/      벡터 생성 · 정합성 · 벤치
+tools/      벡터 생성 · 정합성 · 벤치 · 사이트 생성기
 bench/      측정 결과 (원시 데이터 커밋됨)
-site/       학습 사이트 (GitHub Pages)
-book/       한국어 해설 이북 소스
+site/       학습 사이트 (생성물 — 손으로 고치지 말 것)
+book/       한국어 해설 이북 (chapters/*.md 가 소스, ebook.pdf 가 산출물)
 ```
 
 ## 원저작물

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알고리즘 26개 — algorithms-polyglot</title>
+<meta name="description" content="Erickson 교재 기반 알고리즘 26개의 스키마, 복잡도, 인터뷰 출제 빈도 판단.">
+<meta property="og:title" content="알고리즘 26개 — algorithms-polyglot">
+<meta property="og:description" content="Erickson 교재 기반 알고리즘 26개의 스키마, 복잡도, 인터뷰 출제 빈도 판단.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">spec/algorithms.json</p>
+  <h1>알고리즘 26개</h1>
+  <p class="lede">교재의 챕터 구조를 그대로 따르는 축입니다. 하나를 빼면 그 챕터의 논지가 사라지는,
+  가장 작은 집합을 골랐습니다. tier 는 인터뷰 출제 빈도에 대한 정성적 판단이며 공식 통계가 아닙니다.</p>
+</div>
+<section class="section">
+  <h2>목록</h2>
+  <div class="filterbar">
+    <label class="visually-hidden" for="q">검색</label>
+    <input id="q" type="search" placeholder="이름 · 챕터 · tier 로 거르기" data-filter="#algotable">
+    <span class="count" data-count-for="#algotable"></span>
+  </div>
+  <div class="tablewrap"><table id="algotable">
+    <thead><tr><th>id</th><th>chapter</th><th>complexity</th><th>tier</th><th>output</th></tr></thead>
+    <tbody><tr data-search="mergesort recursion sorting high"><td><code>mergesort</code></td><td>Recursion</td><td><code>O(n log n)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"sorted": [int, ...]}</code> — 비내림차순</p></td></tr><tr data-search="quicksort recursion sorting high"><td><code>quicksort</code></td><td>Recursion</td><td><code>O(n log n) expected</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"sorted": [int, ...]}</code> — 비내림차순</p></td></tr><tr data-search="karatsuba recursion arithmetic low"><td><code>karatsuba</code></td><td>Recursion</td><td><code>O(n^1.585)</code></td><td><span class="tag low">LOW</span></td><td><p><code>{"product": "10진 문자열"}</code></p></td></tr><tr data-search="fast-exponentiation recursion arithmetic medium"><td><code>fast-exponentiation</code></td><td>Recursion</td><td><code>O(log n)</code></td><td><span class="tag medium">MEDIUM</span></td><td><p><code>{"result": int}</code> — <code>base^exp mod mod</code></p></td></tr><tr data-search="n-queens backtracking backtracking medium"><td><code>n-queens</code></td><td>Backtracking</td><td><code>O(n!) worst</code></td><td><span class="tag medium">MEDIUM</span></td><td><p><code>{"count": int, "first": [int, ...]}</code> — <code>first</code> 는 <strong>사전순 최초</strong> 해의 열 배치</p></td></tr><tr data-search="subset-sum-backtracking backtracking backtracking high"><td><code>subset-sum-backtracking</code></td><td>Backtracking</td><td><code>O(2^n) worst</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"exists": bool, "subset": [int, ...]}</code> — <code>subset</code> 은 <strong>인덱스</strong> 오름차순,</p></td></tr><tr data-search="text-segmentation backtracking backtracking high"><td><code>text-segmentation</code></td><td>Backtracking</td><td><code>O(n^2) with memo</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"splittable": bool, "words": ["...", ...]}</code> — 가능하면 <strong>첫 단어가 가장 짧은</strong></p></td></tr><tr data-search="lis dynamic programming dp medium"><td><code>lis</code></td><td>Dynamic Programming</td><td><code>O(n log n)</code></td><td><span class="tag medium">MEDIUM</span></td><td><p><code>{"length": int, "sequence": [int, ...]}</code> — <strong>부분수열의 값</strong>을 순서대로 담는다</p></td></tr><tr data-search="edit-distance dynamic programming dp high"><td><code>edit-distance</code></td><td>Dynamic Programming</td><td><code>O(nm)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"distance": int}</code> — 삽입/삭제/치환 비용 각 1</p></td></tr><tr data-search="lcs dynamic programming dp high"><td><code>lcs</code></td><td>Dynamic Programming</td><td><code>O(nm)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"length": int, "lcs": "..."}</code> — 여러 해 중 <strong>사전순 최소</strong> 문자열</p></td></tr><tr data-search="matrix-chain dynamic programming dp low"><td><code>matrix-chain</code></td><td>Dynamic Programming</td><td><code>O(n^3)</code></td><td><span class="tag low">LOW</span></td><td><p><code>{"cost": int, "split": [[i, j, k], ...]}</code> — <code>split</code> 은 (i,j) 사전순 정렬,</p></td></tr><tr data-search="knapsack-01 dynamic programming dp high"><td><code>knapsack-01</code></td><td>Dynamic Programming</td><td><code>O(nW)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"value": int, "chosen": [int, ...]}</code> — 선택 인덱스 오름차순, 동률이면 사전순 최소</p></td></tr><tr data-search="subset-sum-dp dynamic programming dp high"><td><code>subset-sum-dp</code></td><td>Dynamic Programming</td><td><code>O(nT)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"exists": bool, "subset": [int, ...]}</code> — <code>subset-sum-backtracking</code> 과 <strong>동일한</strong></p></td></tr><tr data-search="huffman greedy greedy low"><td><code>huffman</code></td><td>Greedy</td><td><code>O(n log n)</code></td><td><span class="tag low">LOW</span></td><td><p><code>{"total_bits": int, "lengths": [[symbol_int, code_len], ...]}</code> —</p></td></tr><tr data-search="interval-scheduling greedy greedy high"><td><code>interval-scheduling</code></td><td>Greedy</td><td><code>O(n log n)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"count": int, "chosen": [int, ...]}</code> — 선택 인덱스 오름차순.</p></td></tr><tr data-search="fractional-knapsack greedy greedy low"><td><code>fractional-knapsack</code></td><td>Greedy</td><td><code>O(n log n)</code></td><td><span class="tag low">LOW</span></td><td><p><code>{"value_x1000": int}</code> — 최대 가치를 <strong>1000배 한 뒤 내림</strong>(부동소수 금지 규칙).</p></td></tr><tr data-search="bfs graphs graph high"><td><code>bfs</code></td><td>Graphs</td><td><code>O(V+E)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"order": [int, ...], "dist": [int, ...]}</code> — <code>order</code> 는 방문 순서.</p></td></tr><tr data-search="dfs graphs graph high"><td><code>dfs</code></td><td>Graphs</td><td><code>O(V+E)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"order": [int, ...], "dist": [int, ...]}</code> — <code>order</code> 는 방문 순서.</p></td></tr><tr data-search="topological-sort depth-first search graph high"><td><code>topological-sort</code></td><td>Depth-First Search</td><td><code>O(V + E log V)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"acyclic": bool, "order": [int, ...]}</code> — 유효 순서가 여럿이면</p></td></tr><tr data-search="scc-tarjan depth-first search graph low"><td><code>scc-tarjan</code></td><td>Depth-First Search</td><td><code>O(V+E)</code></td><td><span class="tag low">LOW</span></td><td><p><code>{"count": int, "components": [[int, ...], ...]}</code> — 각 성분 내부는 오름차순,</p></td></tr><tr data-search="dijkstra shortest paths shortest-path high"><td><code>dijkstra</code></td><td>Shortest Paths</td><td><code>O((V+E) log V)</code></td><td><span class="tag high">HIGH</span></td><td><p><code>{"dist": [int, ...]}</code> — 도달 불가는 <code>-1</code></p></td></tr><tr data-search="bellman-ford shortest paths shortest-path medium"><td><code>bellman-ford</code></td><td>Shortest Paths</td><td><code>O(VE)</code></td><td><span class="tag medium">MEDIUM</span></td><td><p><code>{"has_negative_cycle": bool, "dist": [int, ...]}</code> — 음수 순환이면 <code>dist: []</code>,</p></td></tr><tr data-search="floyd-warshall all-pairs shortest paths shortest-path medium"><td><code>floyd-warshall</code></td><td>All-Pairs Shortest Paths</td><td><code>O(V^3)</code></td><td><span class="tag medium">MEDIUM</span></td><td><p><code>{"has_negative_cycle": bool, "dist": [[int, ...], ...]}</code> — 도달 불가 <code>-1</code>,</p></td></tr><tr data-search="kruskal minimum spanning trees mst medium"><td><code>kruskal</code></td><td>Minimum Spanning Trees</td><td><code>O(E log E)</code></td><td><span class="tag medium">MEDIUM</span></td><td><p><code>{"total_weight": int, "components": int}</code> — 최소 신장 <strong>숲</strong>의 총 가중치와</p></td></tr><tr data-search="prim minimum spanning trees mst medium"><td><code>prim</code></td><td>Minimum Spanning Trees</td><td><code>O((V+E) log V)</code></td><td><span class="tag medium">MEDIUM</span></td><td><p><code>{"total_weight": int, "components": int}</code> — 최소 신장 <strong>숲</strong>의 총 가중치와</p></td></tr><tr data-search="edmonds-karp maximum flows flow low"><td><code>edmonds-karp</code></td><td>Maximum Flows</td><td><code>O(V E^2)</code></td><td><span class="tag low">LOW</span></td><td><p><code>{"max_flow": int, "min_cut": [int, ...]}</code> — <code>min_cut</code> 은 잔여 그래프에서</p></td></tr></tbody>
+  </table></div>
+</section>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
