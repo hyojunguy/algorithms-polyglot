@@ -75,7 +75,7 @@ def java_launcher() -> str:
 RUNNERS: dict[str, list[str]] = {
     "python": [sys.executable, str(REPO / "impl/python/runner.py")],
     "go": [str(REPO / "impl/go/runner")],
-    "c": [str(REPO / "impl/c/runner")],
+    "c": [str(REPO / "impl/c/bin/runner")],
     "cpp": [str(REPO / "impl/cpp/runner")],
     "rust": [str(REPO / "impl/rust/target/release/runner")],
     "java": [java_launcher(), "-cp", str(REPO / "impl/java/classes"), "Runner"],
