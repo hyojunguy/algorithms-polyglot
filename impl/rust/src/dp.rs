@@ -1,4 +1,6 @@
-use crate::common::{as_i64, as_usize, get, i64_arr, int_array, time_repeats, usize_arr, AlgoError, Out};
+use crate::common::{
+    as_i64, as_usize, get, i64_arr, int_array, time_repeats, usize_arr, AlgoError, Out,
+};
 use serde_json::Value;
 
 /// Length of the longest strictly increasing subsequence ending at each
@@ -33,7 +35,7 @@ pub fn lis(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>
         if n == 0 {
             return Vec::new();
         }
-        let l = patience_lengths(a);
+        let l = patience_lengths(&a);
         let rev_neg: Vec<i64> = a.iter().rev().map(|&v| -v).collect();
         let l_prime = patience_lengths(&rev_neg);
         let r: Vec<i32> = (0..n).map(|i| l_prime[n - 1 - i]).collect();
@@ -60,7 +62,11 @@ pub fn lis(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>
     Ok((out, ns))
 }
 
-pub fn edit_distance(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn edit_distance(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let s = crate::common::as_str(get(input, "s")?)?.as_bytes().to_vec();
     let t = crate::common::as_str(get(input, "t")?)?.as_bytes().to_vec();
 
@@ -126,7 +132,10 @@ pub fn lcs(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>
             for c in 0..ALPHABET {
                 let si = next_s[i][c];
                 let tj = next_t[j][c];
-                if (si as usize) < n && (tj as usize) < m && dp[si as usize + 1][tj as usize + 1] == remaining - 1 {
+                if (si as usize) < n
+                    && (tj as usize) < m
+                    && dp[si as usize + 1][tj as usize + 1] == remaining - 1
+                {
                     result.push(c as u8);
                     i = si as usize + 1;
                     j = tj as usize + 1;
@@ -147,7 +156,11 @@ pub fn lcs(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>
     Ok((out, ns))
 }
 
-pub fn matrix_chain(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn matrix_chain(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let dims = int_array(get(input, "dims")?)?;
 
     let ((cost, split), ns) = time_repeats(warmup, repeat, || {
@@ -172,9 +185,9 @@ pub fn matrix_chain(input: &Value, warmup: usize, repeat: usize) -> Result<(Out,
         }
         let total = if nm > 0 { cost[0][nm - 1] } else { 0 };
         let mut triples = Vec::new();
-        for i in 0..nm {
-            for j in (i + 1)..nm {
-                triples.push((i, j, split[i][j]));
+        for (i, row) in split.iter().enumerate() {
+            for (j, &k) in row.iter().enumerate().skip(i + 1) {
+                triples.push((i, j, k));
             }
         }
         (total, triples)
@@ -187,14 +200,24 @@ pub fn matrix_chain(input: &Value, warmup: usize, repeat: usize) -> Result<(Out,
         Value::Array(
             split
                 .into_iter()
-                .map(|(i, j, k)| Value::Array(vec![Value::from(i as i64), Value::from(j as i64), Value::from(k as i64)]))
+                .map(|(i, j, k)| {
+                    Value::Array(vec![
+                        Value::from(i as i64),
+                        Value::from(j as i64),
+                        Value::from(k as i64),
+                    ])
+                })
                 .collect(),
         ),
     );
     Ok((out, ns))
 }
 
-pub fn knapsack_01(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn knapsack_01(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let items = parse_pairs(get(input, "items")?)?;
     let capacity = as_usize(get(input, "capacity")?)?;
 
@@ -232,7 +255,11 @@ pub fn knapsack_01(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, 
     Ok((out, ns))
 }
 
-pub fn subset_sum_dp(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn subset_sum_dp(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let a = int_array(get(input, "a")?)?;
     let target = as_usize(get(input, "target")?)?;
 

@@ -35,8 +35,8 @@ pub fn huffman(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<
 
         let mut heap: BinaryHeap<Reverse<(i64, u64, i32)>> = BinaryHeap::new();
         let mut seq: u64 = 0;
-        for i in 0..n {
-            heap.push(Reverse((freq[i].1, seq, i as i32)));
+        for (i, &(_, cnt)) in freq.iter().enumerate() {
+            heap.push(Reverse((cnt, seq, i as i32)));
             seq += 1;
         }
         let mut children: Vec<(i32, i32)> = Vec::new();
@@ -167,7 +167,6 @@ pub fn fractional_knapsack(
                 remaining -= w;
             } else {
                 partial = ((v as i128) * (remaining as i128) * 1000 / (w as i128)) as i64;
-                remaining = 0;
                 break;
             }
         }

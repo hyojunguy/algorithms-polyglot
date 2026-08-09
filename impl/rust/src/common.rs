@@ -30,7 +30,8 @@ pub fn get<'a>(v: &'a Value, key: &str) -> Result<&'a Value, AlgoError> {
 }
 
 pub fn as_i64(v: &Value) -> Result<i64, AlgoError> {
-    v.as_i64().ok_or_else(|| schema_err(format!("expected integer, got {v}")))
+    v.as_i64()
+        .ok_or_else(|| schema_err(format!("expected integer, got {v}")))
 }
 
 pub fn as_usize(v: &Value) -> Result<usize, AlgoError> {
@@ -39,15 +40,18 @@ pub fn as_usize(v: &Value) -> Result<usize, AlgoError> {
 }
 
 pub fn as_bool(v: &Value) -> Result<bool, AlgoError> {
-    v.as_bool().ok_or_else(|| schema_err(format!("expected boolean, got {v}")))
+    v.as_bool()
+        .ok_or_else(|| schema_err(format!("expected boolean, got {v}")))
 }
 
 pub fn as_str(v: &Value) -> Result<&str, AlgoError> {
-    v.as_str().ok_or_else(|| schema_err(format!("expected string, got {v}")))
+    v.as_str()
+        .ok_or_else(|| schema_err(format!("expected string, got {v}")))
 }
 
 pub fn as_array(v: &Value) -> Result<&Vec<Value>, AlgoError> {
-    v.as_array().ok_or_else(|| schema_err(format!("expected array, got {v}")))
+    v.as_array()
+        .ok_or_else(|| schema_err(format!("expected array, got {v}")))
 }
 
 /// Parses a JSON array of integers into `Vec<i64>`.
@@ -106,7 +110,11 @@ pub fn build_adjacency(g: &RawGraph, directed: bool) -> Vec<Vec<(usize, i64)>> {
 /// Runs `body` `warmup` times (discarded) then `repeat` times, timing only
 /// the body itself with `Instant`. Returns the last output plus all ns
 /// samples. `repeat` must be >= 1 (enforced by CLI arg validation).
-pub fn time_repeats<T, F: FnMut() -> T>(warmup: usize, repeat: usize, mut body: F) -> (T, Vec<u64>) {
+pub fn time_repeats<T, F: FnMut() -> T>(
+    warmup: usize,
+    repeat: usize,
+    mut body: F,
+) -> (T, Vec<u64>) {
     for _ in 0..warmup {
         std::hint::black_box(body());
     }

@@ -1,4 +1,7 @@
-use crate::common::{as_bool, as_usize, build_adjacency, get, i64_arr, parse_graph, time_repeats, usize_arr, AlgoError, Out};
+use crate::common::{
+    as_bool, as_usize, build_adjacency, get, i64_arr, parse_graph, time_repeats, usize_arr,
+    AlgoError, Out,
+};
 use serde_json::Value;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, VecDeque};
@@ -89,14 +92,14 @@ pub fn topological_sort(
         let adj = build_adjacency(&g, true);
         let n = g.n;
         let mut indeg = vec![0i64; n];
-        for u in 0..n {
-            for &(v, _w) in &adj[u] {
+        for edges in &adj {
+            for &(v, _w) in edges {
                 indeg[v] += 1;
             }
         }
         let mut heap: BinaryHeap<Reverse<usize>> = BinaryHeap::new();
-        for v in 0..n {
-            if indeg[v] == 0 {
+        for (v, &d) in indeg.iter().enumerate() {
+            if d == 0 {
                 heap.push(Reverse(v));
             }
         }
@@ -123,7 +126,11 @@ pub fn topological_sort(
 /// Iterative Tarjan's SCC: an explicit call-stack of (node, next-child-index)
 /// simulates the recursion so depth can reach the vertex count without
 /// blowing the native stack (bench_n up to 500k).
-pub fn scc_tarjan(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn scc_tarjan(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let g = parse_graph(get(input, "graph")?)?;
 
     let (components, ns) = time_repeats(warmup, repeat, || {

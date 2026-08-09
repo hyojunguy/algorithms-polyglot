@@ -17,6 +17,9 @@ type graphSourceInput struct {
 }
 
 func parseGraphSource(raw json.RawMessage) (n int, edges []edge, source int, directed bool, err error) {
+	if err = requireFields(raw, "graph", "source", "directed"); err != nil {
+		return
+	}
 	var in graphSourceInput
 	if err = json.Unmarshal(raw, &in); err != nil {
 		err = fmt.Errorf("expected {\"graph\":{...},\"source\":int,\"directed\":bool}: %w", err)
@@ -38,7 +41,14 @@ type graphOnlyInput struct {
 	Directed bool      `json:"directed"`
 }
 
+// parseGraphOnly requires only "graph": kruskal/prim's schema has no
+// "directed" key at all (always undirected), while topological-sort and
+// scc-tarjan's does -- the lowest common denominator is checked here, and
+// callers that need "directed" present read graphOnlyInput.Directed anyway.
 func parseGraphOnly(raw json.RawMessage) (n int, edges []edge, err error) {
+	if err = requireFields(raw, "graph"); err != nil {
+		return
+	}
 	var in graphOnlyInput
 	if err = json.Unmarshal(raw, &in); err != nil {
 		err = fmt.Errorf("expected {\"graph\":{...}}: %w", err)

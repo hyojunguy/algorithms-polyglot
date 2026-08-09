@@ -103,7 +103,11 @@ fn normalize(coeffs: &mut Vec<i64>) {
     }
 }
 
-pub fn karatsuba(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn karatsuba(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let x_str = crate::common::as_str(get(input, "x")?)?.to_string();
     let y_str = crate::common::as_str(get(input, "y")?)?.to_string();
 
@@ -139,7 +143,11 @@ fn powmod(base: i64, exp: i64, m: i64) -> i64 {
     result
 }
 
-pub fn fast_exponentiation(input: &Value, warmup: usize, repeat: usize) -> Result<(Out, Vec<u64>), AlgoError> {
+pub fn fast_exponentiation(
+    input: &Value,
+    warmup: usize,
+    repeat: usize,
+) -> Result<(Out, Vec<u64>), AlgoError> {
     let base = as_i64(get(input, "base")?)?;
     let exp = as_i64(get(input, "exp")?)?;
     let modv = as_i64(get(input, "mod")?)?;

@@ -21,6 +21,9 @@ type karatsubaInput struct {
 }
 
 func prepareKaratsuba(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, "x", "y"); err != nil {
+		return nil, err
+	}
 	var in karatsubaInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return nil, fmt.Errorf("expected {\"x\":string,\"y\":string}: %w", err)
@@ -208,6 +211,9 @@ type fastExpInput struct {
 }
 
 func prepareFastExponentiation(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, "base", "exp", "mod"); err != nil {
+		return nil, err
+	}
 	var in fastExpInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return nil, fmt.Errorf("expected {\"base\":int,\"exp\":int,\"mod\":int}: %w", err)
