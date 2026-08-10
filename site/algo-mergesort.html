@@ -31,6 +31,7 @@
   <p class="lede"><code>O(n log n)</code> <span class="tag high">HIGH</span>
    &middot; Sort a Linked List(LC148, merge sort 요구), Count of Smaller Numbers After Self(LC315), Reverse Pairs(LC493) — 전부 merge 단계에서 카운팅을 끼워 넣는 변형. &quot;O(n log n) 정렬을 직접 구현하라&quot;는 요구 자체도 흔함(Microsoft가 후보에게 Merge/Quick Sort 중 최소 하나를 기대한다고 명시).</p>
 </div>
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/mergesort-kids.jpg" aria-label="병합 정렬 쉽게 보기 영상"><source src="assets/edu/mergesort-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/mergesort-uni.jpg" aria-label="병합 정렬 깊게 보기 영상"><source src="assets/edu/mergesort-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>배열이나 리스트를 오름차순(또는 내림차순)으로 정렬하는 문제를 다룹니다. 입력은 비교 가능한 원소들의 시퀀스이고, 출력은 같은 원소들을 정렬된 순서로 나열한 시퀀스입니다. 데이터가 많고 정렬 결과의 안정성(동일한 값의 상대 순서 유지)이 중요할 때, 또는 외부 정렬처럼 메모리에 한 번에 올릴 수 없는 대용량 데이터를 다룰 때 특히 유용합니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

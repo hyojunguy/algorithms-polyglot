@@ -31,6 +31,7 @@
   <p class="lede"><code>O(nT)</code> <span class="tag high">HIGH</span>
    &middot; Partition Equal Subset Sum(LC416)이 사실상 subset-sum-dp 그 자체(boolean 0/1 knapsack). Target Sum(LC494)도 부호 배정을 subset-sum으로 환원. `knapsack-01`과 근본적으로 같은 패턴이라 두 id가 겹치는 문제 풀을 공유.</p>
 </div>
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/subset-sum-dp-kids.jpg" aria-label="부분집합 합 쉽게 보기 영상"><source src="assets/edu/subset-sum-dp-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/subset-sum-dp-uni.jpg" aria-label="부분집합 합 깊게 보기 영상"><source src="assets/edu/subset-sum-dp-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>양의 정수로 이루어진 집합과 목표값 하나가 주어졌을 때, 그 집합의 부분집합 중 합이 정확히 목표값과 같은 것이 존재하는지를 판별하는 문제입니다. 출력은 존재 여부를 나타내는 참 또는 거짓이 기본이며, 실제로 어떤 원소들을 골랐는지를 복원해야 하는 변형도 흔합니다. 0/1 배낭 문제에서 가치를 따지지 않고 가능 여부만 묻는 특수한 경우로 볼 수 있고, 예산을 정확히 맞추는 조합을 찾거나 두 그룹의 합을 균등하게 나누는 문제의 부품으로 자주 쓰입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

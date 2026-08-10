@@ -31,6 +31,7 @@
   <p class="lede"><code>O(VE)</code> <span class="tag medium">MEDIUM</span>
    &middot; &quot;Dijkstra보다 덜 흔하지만 음수 가중치가 명시될 때 등장&quot;(다수 소스 일치). Cheapest Flights Within K Stops(LC787)는 사실상 k번 relax하는 Bellman-Ford 변형.</p>
 </div>
+
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>하나의 출발 정점에서 나머지 모든 정점까지의 최단 거리를 구하되, 음수 가중치 간선이 있어도 동작합니다. 다익스트라와 달리 그래프에 음의 사이클이 있는지도 함께 판별할 수 있어서, 환율 차익 거래처럼 음수 가중치가 자연스럽게 등장하는 문제나 최단 경로 정의 자체가 성립하지 않는 상황을 걸러내야 하는 문제에 적합합니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

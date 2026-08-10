@@ -31,6 +31,7 @@
   <p class="lede"><code>O((V+E) log V)</code> <span class="tag medium">MEDIUM</span>
    &middot; 위와 동일하게 Min Cost to Connect All Points(LC1584)의 대안 풀이. NeetCode 150의 &quot;Advanced Graphs&quot; 카테고리에 MST가 포함됨.</p>
 </div>
+
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>가중치가 있는 무방향 연결 그래프에서 최소 신장 트리를 찾습니다. 크루스칼과 목적은 동일하지만 접근 방식이 다르며, 이미 완성된 트리를 하나의 덩어리로 놓고 그 경계를 조금씩 넓혀가는 방식으로 동작합니다. 간선 수보다 정점 수가 훨씬 적은 밀집 그래프이거나, 트리가 커지는 과정을 하나의 연결된 덩어리로 유지해야 하는 상황에서 특히 적합합니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

@@ -31,6 +31,7 @@
   <p class="lede"><code>O(V+E)</code> <span class="tag high">HIGH</span>
    &middot; Number of Islands(LC200, Meta/Google/LinkedIn 출제 보고), Word Ladder(LC127, Google/LinkedIn 출제 보고), Rotting Oranges(LC994), 이진트리 level-order traversal. Reddit 기반 일화적 통계에서 &quot;그래프가 라운드의 약 30%&quot;로 언급됨(비공식).</p>
 </div>
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/bfs-kids.jpg" aria-label="너비 우선 탐색 쉽게 보기 영상"><source src="assets/edu/bfs-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/bfs-uni.jpg" aria-label="너비 우선 탐색 깊게 보기 영상"><source src="assets/edu/bfs-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>너비 우선 탐색은 그래프의 한 정점에서 출발해 인접한 정점을 가까운 순서대로, 즉 레벨 단위로 넓게 퍼져 나가며 방문하는 탐색 기법입니다. 모든 간선의 가중치가 같다고 가정할 수 있는 그래프에서 출발점으로부터 각 정점까지의 최단 경로를 구하는 데 표준적으로 쓰이며, 그 외에도 연결 요소 찾기, 이분 그래프 판별, 레벨별 그룹핑 등 폭넓게 활용됩니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>
