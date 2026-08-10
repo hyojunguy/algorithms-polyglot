@@ -31,6 +31,7 @@
   <p class="lede"><code>O(nm)</code> <span class="tag high">HIGH</span>
    &middot; Longest Common Subsequence(LC1143), Longest Palindromic Subsequence(LC516), Delete Operation for Two Strings(LC583), Shortest Common Supersequence(LC1092) — 전부 LCS 테이블 변형.</p>
 </div>
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/lcs-kids.jpg" aria-label="최장 공통 부분 수열 쉽게 보기 영상"><source src="assets/edu/lcs-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/lcs-uni.jpg" aria-label="최장 공통 부분 수열 깊게 보기 영상"><source src="assets/edu/lcs-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>문자열이나 시퀀스 두 개가 주어졌을 때, 각각에서 순서를 유지하며 값을 뽑아 만들 수 있는 공통 부분 수열 중 가장 긴 것의 길이를 구하는 문제입니다. 부분 수열은 연속일 필요가 없으며 두 시퀀스 모두에서 같은 순서로 등장하기만 하면 됩니다. 출력은 길이 하나의 정수가 기본이지만 실제 공통 부분 수열 자체를 요구하는 변형도 흔합니다. 버전 관리 도구의 diff, DNA 서열 정렬, 텍스트 유사도 비교처럼 두 시퀀스의 겹치는 구조를 찾는 문제에서 등장합니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

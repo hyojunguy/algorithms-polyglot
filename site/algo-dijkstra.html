@@ -31,6 +31,7 @@
   <p class="lede"><code>O((V+E) log V)</code> <span class="tag high">HIGH</span>
    &middot; &quot;가장 실용적이라 가장 흔히 물어보는 최단경로 알고리즘&quot;이라는 평가(scale.jobs 등 다수 소스 일치). Network Delay Time(LC743), Path With Minimum Effort(LC1631), Cheapest Flights Within K Stops(LC787, 변형).</p>
 </div>
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/dijkstra-kids.jpg" aria-label="다익스트라 알고리즘 (이진 힙) 쉽게 보기 영상"><source src="assets/edu/dijkstra-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/dijkstra-uni.jpg" aria-label="다익스트라 알고리즘 (이진 힙) 깊게 보기 영상"><source src="assets/edu/dijkstra-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>음이 아닌 가중치를 가진 그래프에서 하나의 출발 정점으로부터 나머지 모든 정점까지의 최단 거리를 계산합니다. 도로망 내비게이션, 네트워크 라우팅 테이블 계산, 게임 맵에서 이동 비용이 있는 경로 탐색처럼 가중치가 전부 0 이상인 상황에서 표준적으로 쓰입니다. 간선 가중치에 음수가 하나라도 섞여 있으면 결과가 틀릴 수 있으므로, 그런 경우에는 다른 알고리즘을 선택해야 합니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

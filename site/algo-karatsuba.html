@@ -31,6 +31,7 @@
   <p class="lede"><code>O(n^1.585)</code> <span class="tag low">LOW</span>
    &middot; Multiply Strings(LC43)는 grade-school multiplication으로도 풀리며 karatsuba를 요구하지 않음. Karatsuba 자체를 화이트보드에 구현하라는 요청은 Quora 등에서 &quot;Google 인터뷰에도 굳이 몰라도 된다&quot;는 반응이 중론 — 존재는 하나 직접 출제는 드묾.</p>
 </div>
+
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>두 개의 큰 정수를 곱하는 문제를 다룹니다. 입력은 자릿수가 매우 많은 두 정수이고 출력은 그 곱입니다. 일반적인 손 계산 방식의 곱셈은 자릿수 n에 대해 O(n^2)이 걸리는데, 카라추바 곱셈은 이보다 점근적으로 빠른 방식으로 같은 결과를 얻습니다. 임의 정밀도 정수 연산 라이브러리나 암호학에서 다루는 매우 큰 수의 곱셈에 실질적인 이득을 줍니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

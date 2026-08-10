@@ -420,6 +420,29 @@ def build_algo_page(a: dict, note: dict, tiers, schemas, problems, pmeta) -> str
     t = tiers.get(ident, {})
     tier = t.get("tier", "")
 
+    # 영상 -- two tracks rendered on the demo platform's generators (Qwen-Image
+    # boundary stills + LTX-2.3 first/last-frame conditioning + Sohee narration).
+    # Optional per algorithm: the section renders only for staged files, and
+    # --check counts pages against the staged dir so a missing pair fails by name.
+    stage = ROOT / "assets_edu_stage"
+    tracks = [
+        ("kids", "쉽게 보기", "일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이."),
+        ("uni", "깊게 보기", "정의와 불변식, 복잡도 논증과 구현 함정까지."),
+    ]
+    staged = [(t, l, b) for t, l, b in tracks if (stage / f"{ident}-{t}.mp4").exists()]
+    video_html = ""
+    if staged:
+        cards = "".join(
+            f'<figure class="eduvid"><figcaption><strong>{l}</strong> · {b}</figcaption>'
+            f'<video controls preload="none" playsinline poster="assets/edu/{ident}-{t}.jpg" '
+            f'aria-label="{html.escape(note["title"])} {l} 영상">'
+            f'<source src="assets/edu/{ident}-{t}.mp4" type="video/mp4"></video></figure>'
+            for t, l, b in staged)
+        video_html = (f'<section class="section"><h2>영상으로 보기</h2>'
+                      f'<div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. '
+                      f'화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div>'
+                      f'<div class="eduvids">{cards}</div></section>')
+
     # 해설 -- the note markdown, headings one level down under the page H1.
     explain = f'<section class="section"><h2>해설</h2><div class="prose wide">{md(note["body"], heading_offset=1)}</div></section>'
 
@@ -479,6 +502,7 @@ def build_algo_page(a: dict, note: dict, tiers, schemas, problems, pmeta) -> str
   <p class="lede"><code>{html.escape(a["complexity"])}</code>{tier_tag}
   {(" &middot; " + html.escape(t.get("why", ""))) if t.get("why") else ""}</p>
 </div>
+{video_html}
 {explain}
 {code}
 {example}
@@ -760,6 +784,11 @@ def build(dest: Path) -> list[str]:
     book = ROOT / "book" / "ebook.pdf"
     if book.exists():
         shutil.copy2(book, dest / "assets" / "algorithms-polyglot.pdf")
+    stage = ROOT / "assets_edu_stage"
+    if stage.is_dir():
+        (dest / "assets" / "edu").mkdir(exist_ok=True)
+        for f in stage.iterdir():
+            shutil.copy2(f, dest / "assets" / "edu" / f.name)
 
     written = []
 
@@ -855,6 +884,17 @@ def check(dest: Path, written: list[str]) -> int:
             text = (dest / name).read_text("utf-8")
             if ">정답 코드<" not in text or text.count('role="tab" ') != 6:
                 print(f"{name}: solution code tabs missing/short", file=sys.stderr); problems += 1
+    stage = ROOT / "assets_edu_stage"
+    if stage.is_dir():
+        for f in sorted(stage.glob("*-kids.mp4")):
+            ident = f.name[: -len("-kids.mp4")]
+            page_name = f"algo-{ident}.html"
+            if page_name in written:
+                text2 = (dest / page_name).read_text("utf-8")
+                if ">영상으로 보기<" not in text2 or f"assets/edu/{ident}-kids.mp4" not in text2:
+                    print(f"{page_name}: edu video staged but not rendered", file=sys.stderr)
+                    problems += 1
+
     nch = sum(1 for n in written if re.match(r"book-ch\d+\.html$", n))
     if nch != 8:
         print(f"book chapters rendered: {nch} (want 8)", file=sys.stderr); problems += 1

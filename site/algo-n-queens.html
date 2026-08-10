@@ -31,6 +31,7 @@
   <p class="lede"><code>O(n!) worst</code> <span class="tag medium">MEDIUM</span>
    &middot; N-Queens(LC51/52) 자체가 문제명. Meta 인터뷰에서 출제 보고(Taro). backtracking 패턴 교육용으로 자주 인용되지만, Subsets/Combination Sum류보다는 직접 출제 빈도가 낮다는 것이 중론.</p>
 </div>
+
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>n×n 체스판 위에 n개의 퀸을 서로 공격하지 못하도록 배치하는 문제입니다. 입력은 보드의 크기 n이고, 출력은 조건을 만족하는 배치 하나 또는 모든 배치의 목록, 혹은 그 개수입니다. 퀸은 같은 행, 같은 열, 같은 대각선에 있는 다른 기물을 공격할 수 있으므로 어떤 두 퀸도 이 세 조건 중 하나에 걸리지 않도록 놓아야 합니다. 제약 만족 문제와 백트래킹의 대표적인 교과서 사례로 자주 다뤄집니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

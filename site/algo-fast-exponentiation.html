@@ -31,6 +31,7 @@
   <p class="lede"><code>O(log n)</code> <span class="tag medium">MEDIUM</span>
    &middot; Pow(x, n)(LC50, binary exponentiation) — 여러 준비 자료에서 &quot;필수 classic medium&quot;으로 꼽힘. Super Pow(LC372), modular exponentiation 기반 암호 관련 문제. Blind75/NeetCode150 필수 목록에는 없으나 개별 준비 사이트(AlgoMonster 등)에서 반복 언급됨.</p>
 </div>
+
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>밑 a, 지수 n, 그리고 흔히 모듈러스 m이 주어졌을 때 a^n mod m을 계산하는 문제입니다. 입력은 정수 a, n, m이고 출력은 a를 n번 곱한 값을 m으로 나눈 나머지입니다. 암호학의 RSA나 디피-헬만 같은 알고리즘, 그리고 조합론에서 큰 수를 소수 모듈러로 나눈 나머지를 구할 때 필수적으로 쓰입니다. 지수 n이 매우 클 때도 빠르게 답을 구할 수 있다는 점이 핵심입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

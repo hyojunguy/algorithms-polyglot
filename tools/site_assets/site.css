@@ -366,6 +366,14 @@ footer p { margin: 0; max-width: 60ch; }
 }
 .example .meta { margin: 0.4rem 0 0; }
 
+/* ---------------------------------------------------------------- edu video -- */
+
+.eduvids { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: var(--gutter); max-width: 66rem; }
+.eduvid { margin: 0; }
+.eduvid figcaption { font-size: var(--text-sm); color: var(--ink-2); margin-bottom: 0.55rem; }
+.eduvid figcaption strong { color: var(--ink); }
+.eduvid video { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 6px; background: #000; display: block; }
+
 /* ----------------------------------------------------------------- booknav -- */
 
 .booknav { display: flex; gap: 1.4rem; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 1.6rem; margin-top: 1rem; font-family: var(--mono); font-size: var(--text-sm); }

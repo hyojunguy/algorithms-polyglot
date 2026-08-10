@@ -31,6 +31,7 @@
   <p class="lede"><code>O(n log n) expected</code> <span class="tag high">HIGH</span>
    &middot; Kth Largest Element in an Array(LC215, Uber/Amazon 출제 보고) — quickselect가 quicksort의 partition을 재사용. Sort Colors(LC75, Dutch flag partition), Sort an Array(LC912).</p>
 </div>
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/quicksort-kids.jpg" aria-label="퀵 정렬 (median-of-3 피벗) 쉽게 보기 영상"><source src="assets/edu/quicksort-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/quicksort-uni.jpg" aria-label="퀵 정렬 (median-of-3 피벗) 깊게 보기 영상"><source src="assets/edu/quicksort-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>배열을 오름차순 또는 내림차순으로 정렬하는 문제입니다. 입력은 비교 가능한 원소의 시퀀스이며 출력은 정렬된 시퀀스입니다. 평균적으로 매우 빠르고 추가 메모리를 거의 쓰지 않아 실무 라이브러리의 기본 정렬 알고리즘으로 널리 채택됩니다. median-of-3 방식은 피벗 선택의 취약점을 보완해 최악의 경우를 만나기 어렵게 만드는 실전형 변형입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

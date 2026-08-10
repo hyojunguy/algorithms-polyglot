@@ -31,6 +31,7 @@
   <p class="lede"><code>O(nm)</code> <span class="tag high">HIGH</span>
    &middot; Edit Distance(LC72) 자체 — Dropbox·Google 출제 보고. 2D DP를 가르치는 핵심 예제로 FAANG 준비 가이드 다수가 &quot;필수&quot;로 명시.</p>
 </div>
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/edit-distance-kids.jpg" aria-label="편집 거리 쉽게 보기 영상"><source src="assets/edu/edit-distance-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/edit-distance-uni.jpg" aria-label="편집 거리 깊게 보기 영상"><source src="assets/edu/edit-distance-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>문자열 두 개가 주어졌을 때, 한 문자열을 다른 문자열로 바꾸기 위해 필요한 최소 편집 횟수를 구하는 문제입니다. 허용되는 연산은 문자 삽입, 삭제, 치환 세 가지이며 각 연산의 비용은 보통 1로 둡니다. 출력은 정수 하나로, 두 문자열이 동일하면 0이 됩니다. 맞춤법 교정, 유전자 서열 비교, diff 도구처럼 두 시퀀스가 얼마나 다른지 정량화해야 하는 상황에서 널리 쓰입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>
