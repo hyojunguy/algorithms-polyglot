@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퀵 정렬 (median-of-3 피벗) — algorithms-polyglot</title>
+<meta name="description" content="퀵 정렬 (median-of-3 피벗)(quicksort) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="퀵 정렬 (median-of-3 피벗) — algorithms-polyglot">
+<meta property="og:description" content="퀵 정렬 (median-of-3 피벗)(quicksort) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Recursion &middot; <code>quicksort</code></p>
+  <h1>퀵 정렬 (median-of-3 피벗)</h1>
+  <p class="lede"><code>O(n log n) expected</code> <span class="tag high">HIGH</span>
+   &middot; Kth Largest Element in an Array(LC215, Uber/Amazon 출제 보고) — quickselect가 quicksort의 partition을 재사용. Sort Colors(LC75, Dutch flag partition), Sort an Array(LC912).</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>배열을 오름차순 또는 내림차순으로 정렬하는 문제입니다. 입력은 비교 가능한 원소의 시퀀스이며 출력은 정렬된 시퀀스입니다. 평균적으로 매우 빠르고 추가 메모리를 거의 쓰지 않아 실무 라이브러리의 기본 정렬 알고리즘으로 널리 채택됩니다. median-of-3 방식은 피벗 선택의 취약점을 보완해 최악의 경우를 만나기 어렵게 만드는 실전형 변형입니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>퀵 정렬의 핵심은 피벗이라는 기준값을 하나 골라 배열을 피벗보다 작은 그룹과 큰 그룹으로 나누는 분할(partition) 연산입니다. 분할이 끝나면 피벗은 자기 자리에 정확히 놓이고, 왼쪽 부분과 오른쪽 부분을 각각 재귀적으로 정렬합니다. 이때 유지되는 불변식은 "분할이 끝난 피벗의 위치를 기준으로 왼쪽은 모두 피벗 이하, 오른쪽은 모두 피벗 이상"이라는 것입니다.</p>
+<p>median-of-3 방식은 배열의 시작, 중간, 끝 세 위치의 값을 비교해 중앙값을 피벗으로 선택합니다. 첫 원소나 마지막 원소를 그대로 피벗으로 삼으면 이미 정렬되었거나 역순으로 정렬된 입력에서 분할이 한쪽으로 완전히 치우쳐 최악의 성능을 내는데, 세 값의 중앙값을 쓰면 이런 정렬된 입력에서도 분할이 비교적 균형 잡히게 됩니다. 세 값을 비교하는 과정에서 자연스럽게 시작과 끝 원소를 정렬해 두면 분할 루프의 경계 조건을 단순화할 수 있다는 부수적인 이점도 있습니다.</p>
+<p>분할 이후 재귀는 두 부분 배열의 크기가 절반씩 줄어드는 것을 기대하며 진행됩니다. 실무 구현에서는 부분 배열 크기가 일정 임계값 아래로 내려가면 삽입 정렬로 전환하거나, 더 큰 부분을 꼬리 재귀로 처리해 스택 깊이를 줄이는 최적화가 함께 들어가는 경우가 많습니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>분할이 매번 절반에 가깝게 이루어진다고 가정하면 재귀 트리의 높이는 log n이 되고, 각 레벨에서 분할에 드는 총 비용은 O(n)이므로 전체 시간은 O(n log n)이 됩니다. median-of-3는 이 균형 잡힌 분할이 실제로 일어날 확률을 크게 높여 평균 복잡도가 O(n log n)에 근접하게 만듭니다. 다만 이는 여전히 확률적인 보장이며, 세 값의 중앙값조차 계속 나쁜 선택이 되도록 구성된 적대적 입력에서는 분할이 매번 한쪽으로 치우쳐 O(n^2)까지 나빠질 수 있습니다. 그래서 median-of-3는 최악의 경우 자체를 없애는 것이 아니라 그 확률을 낮추는 방법으로 이해하는 편이 정확합니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>median-of-3로 고른 값을 실제 분할 시작 전에 배열의 적절한 위치로 옮기지 않으면 분할 루프가 의도한 대로 동작하지 않습니다.</li><li>분할 루프에서 포인터 이동 조건에 등호를 빠뜨리면 모든 값이 동일한 배열에서 무한 루프나 심각한 성능 저하가 발생합니다.</li><li>재귀를 양쪽 모두 일반 재귀로 구현하면 한쪽이 매우 작아지는 편향된 분할이 반복될 때 재귀 깊이가 커져 스택 오버플로 위험이 생기므로, 더 큰 부분을 반복문으로 처리하는 방식이 안전합니다.</li><li>중복 원소가 많은 배열에서는 단순한 2분할보다 피벗과 같은 값을 별도로 묶는 3분할(Dutch national flag) 방식이 성능 저하를 막는 데 유리합니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-quicksort-go" aria-controls="panel-quicksort-go" aria-selected="true">Go</button><button role="tab" id="tab-quicksort-c" aria-controls="panel-quicksort-c" aria-selected="false">C</button><button role="tab" id="tab-quicksort-cpp" aria-controls="panel-quicksort-cpp" aria-selected="false">C++</button><button role="tab" id="tab-quicksort-rust" aria-controls="panel-quicksort-rust" aria-selected="false">Rust</button><button role="tab" id="tab-quicksort-python" aria-controls="panel-quicksort-python" aria-selected="false">Python</button><button role="tab" id="tab-quicksort-java" aria-controls="panel-quicksort-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-quicksort-go" aria-labelledby="tab-quicksort-go" tabindex="0"><p class="meta codesrc"><code>impl/go/sorting.go</code> &middot; prepareQuicksort, quicksortRange, partitionMedianOfThree &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/sorting.go#L60">GitHub 원본</a></p><pre><code>func prepareQuicksort(raw json.RawMessage) (preparedRun, error) {
+	in, err := parseIntArray(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		a := make([]int64, len(in.A))
+		copy(a, in.A)
+		quicksortRange(a, 0, len(a)-1)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;sorted&quot;: a}
+	}, nil
+}
+
+func quicksortRange(a []int64, lo, hi int) {
+	for hi-lo+1 &gt; qsInsertionThreshold {
+		p := partitionMedianOfThree(a, lo, hi)
+		if p-lo &lt; hi-p {
+			quicksortRange(a, lo, p-1)
+			lo = p + 1
+		} else {
+			quicksortRange(a, p+1, hi)
+			hi = p - 1
+		}
+	}
+	insertionSort(a, lo, hi)
+}
+
+func partitionMedianOfThree(a []int64, lo, hi int) int {
+	mid := lo + (hi-lo)/2
+	if a[mid] &lt; a[lo] {
+		a[mid], a[lo] = a[lo], a[mid]
+	}
+	if a[hi] &lt; a[lo] {
+		a[hi], a[lo] = a[lo], a[hi]
+	}
+	if a[hi] &lt; a[mid] {
+		a[hi], a[mid] = a[mid], a[hi]
+	}
+	// a[lo] &lt;= a[mid] &lt;= a[hi] now; stash the pivot at hi-1 so a[lo] and
+	// a[hi] act as sentinels bounding the scan below.
+	a[mid], a[hi-1] = a[hi-1], a[mid]
+	pivot := a[hi-1]
+	i, j := lo, hi-1
+	for {
+		for {
+			i++
+			if a[i] &gt;= pivot {
+				break
+			}
+		}
+		for {
+			j--
+			if a[j] &lt;= pivot {
+				break
+			}
+		}
+		if i &gt;= j {
+			break
+		}
+		a[i], a[j] = a[j], a[i]
+	}
+	a[hi-1], a[i] = a[i], a[hi-1]
+	return i
+}</code></pre></div><div role="tabpanel" id="panel-quicksort-c" aria-labelledby="tab-quicksort-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/sorting.c</code> &middot; qs_partition, quicksort_run &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/sorting.c#L103">GitHub 원본</a></p><pre><code>static int64_t qs_partition(int64_t *a, int64_t lo, int64_t hi_incl) {
+    int64_t mid = lo + (hi_incl - lo) / 2;
+    int64_t t = a[mid]; a[mid] = a[lo + 1]; a[lo + 1] = t;
+    if (a[lo] &gt; a[hi_incl]) { t = a[lo]; a[lo] = a[hi_incl]; a[hi_incl] = t; }
+    if (a[lo + 1] &gt; a[hi_incl]) { t = a[lo + 1]; a[lo + 1] = a[hi_incl]; a[hi_incl] = t; }
+    if (a[lo] &gt; a[lo + 1]) { t = a[lo]; a[lo] = a[lo + 1]; a[lo + 1] = t; }
+    int64_t pivot = a[lo + 1];
+    int64_t i = lo + 1, j = hi_incl;
+    for (;;) {
+        do { i++; } while (a[i] &lt; pivot);
+        do { j--; } while (a[j] &gt; pivot);
+        if (j &lt; i) break;
+        t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    a[lo + 1] = a[j];
+    a[j] = pivot;
+    return j;
+}
+
+static int64_t quicksort_run(const void *vin, void **out) {
+    const ArrayInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t *a = xmalloc(in-&gt;n * sizeof(int64_t));
+    memcpy(a, in-&gt;a, in-&gt;n * sizeof(int64_t));
+    qs_rec(a, 0, (int64_t)in-&gt;n);
+    int64_t t1 = now_ns();
+    SortedResult *r = xmalloc(sizeof(SortedResult));
+    r-&gt;sorted = a;
+    r-&gt;n = in-&gt;n;
+    *out = r;
+    return t1 - t0;
+}</code></pre></div><div role="tabpanel" id="panel-quicksort-cpp" aria-labelledby="tab-quicksort-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/sorting.cpp</code> &middot; medianOfThreePivot, quicksortRange, quicksortBody, run_quicksort &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/sorting.cpp#L71">GitHub 원본</a></p><pre><code>Iter medianOfThreePivot(Iter first, Iter last) {
+    const Iter lo = first;
+    const Iter hi = last - 1;
+    const Iter mid = first + (hi - lo) / 2;
+    if (*mid &lt; *lo) std::iter_swap(mid, lo);
+    if (*hi &lt; *lo) std::iter_swap(hi, lo);
+    if (*hi &lt; *mid) std::iter_swap(hi, mid);
+    return mid;
+}
+
+void quicksortRange(Iter first, Iter last) {
+    while (last - first &gt; kInsertionThreshold) {
+        const Iter pivotIt = medianOfThreePivot(first, last);
+        const Int pivot = *pivotIt;
+        std::iter_swap(pivotIt, last - 1);
+        Iter store = first;
+        for (Iter it = first; it &lt; last - 1; ++it) {
+            if (*it &lt; pivot) {
+                std::iter_swap(it, store);
+                ++store;
+            }
+        }
+        std::iter_swap(store, last - 1);
+        if (store - first &lt; last - store) {
+            quicksortRange(first, store);
+            first = store + 1;
+        } else {
+            quicksortRange(store + 1, last);
+            last = store;
+        }
+    }
+    insertionSortRange(first, last);
+}
+
+SortResult quicksortBody(const SortInput&amp; in) {
+    SortResult r;
+    r.sorted = in.a;
+    quicksortRange(r.sorted.begin(), r.sorted.end());
+    return r;
+}
+
+json::Value run_quicksort(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;SortInput, SortResult&gt;(input, repeat, warmup, ns, parseSortInput, quicksortBody,
+                                            serializeSortResult);
+}</code></pre></div><div role="tabpanel" id="panel-quicksort-rust" aria-labelledby="tab-quicksort-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/sorting.rs</code> &middot; median_of_three_value, hoare_partition, quick_sort, quicksort &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/sorting.rs#L60">GitHub 원본</a></p><pre><code>fn median_of_three_value(a: &amp;mut [i64], lo: usize, hi: usize) -&gt; i64 {
+    let mid = lo + (hi - lo) / 2;
+    let last = hi - 1;
+    if a[mid] &lt; a[lo] {
+        a.swap(mid, lo);
+    }
+    if a[last] &lt; a[lo] {
+        a.swap(last, lo);
+    }
+    if a[last] &lt; a[mid] {
+        a.swap(last, mid);
+    }
+    a[mid]
+}
+
+fn hoare_partition(a: &amp;mut [i64], lo: usize, hi: usize, pivot: i64) -&gt; usize {
+    let mut i = lo as isize - 1;
+    let mut j = hi as isize;
+    loop {
+        loop {
+            i += 1;
+            if a[i as usize] &gt;= pivot {
+                break;
+            }
+        }
+        loop {
+            j -= 1;
+            if a[j as usize] &lt;= pivot {
+                break;
+            }
+        }
+        if i &gt;= j {
+            return j as usize;
+        }
+        a.swap(i as usize, j as usize);
+    }
+}
+
+fn quick_sort(a: &amp;mut [i64]) {
+    let mut lo = 0usize;
+    let mut hi = a.len();
+    loop {
+        if hi - lo &lt;= 1 {
+            return;
+        }
+        if hi - lo &lt;= INSERTION_CUTOFF {
+            insertion_sort(a, lo, hi);
+            return;
+        }
+        let pivot = median_of_three_value(a, lo, hi);
+        let p = hoare_partition(a, lo, hi, pivot);
+        let (left_lo, left_hi) = (lo, p + 1);
+        let (right_lo, right_hi) = (p + 1, hi);
+        if (left_hi - left_lo) &lt; (right_hi - right_lo) {
+            quick_sort(&amp;mut a[left_lo..left_hi]);
+            lo = right_lo;
+        } else {
+            quick_sort(&amp;mut a[right_lo..right_hi]);
+            hi = left_hi;
+        }
+    }
+}
+
+pub fn quicksort(
+    input: &amp;Value,
+    warmup: usize,
+    repeat: usize,
+) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let a: Vec&lt;i64&gt; = int_array(get(input, &quot;a&quot;)?)?;
+    let (sorted, ns) = time_repeats(warmup, repeat, || {
+        let mut v = a.clone();
+        quick_sort(&amp;mut v);
+        v
+    });
+    let mut out = Out::new();
+    out.insert(&quot;sorted&quot;.into(), i64_arr(&amp;sorted));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-quicksort-python" aria-labelledby="tab-quicksort-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/sorting.py</code> &middot; quicksort, _quicksort, _partition &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/sorting.py#L58">GitHub 원본</a></p><pre><code>def quicksort(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    a = int_list(d.get(&quot;a&quot;), &quot;input.a must be a list of ints&quot;)
+    return {&quot;sorted&quot;: _quicksort(list(a))}
+
+def _quicksort(a: list[int]) -&gt; list[int]:
+    # Explicit stack, always recursing into the smaller partition first and pushing
+    # the larger one, bounds the stack at O(log n) even on adversarial input (the
+    # classic guard against the recursive version&#x27;s O(n) worst-case stack depth).
+    stack: list[tuple[int, int]] = [(0, len(a) - 1)]
+    while stack:
+        lo, hi = stack.pop()
+        while hi - lo + 1 &gt; INSERTION_CUTOFF:
+            p = _partition(a, lo, hi)
+            left_size, right_size = p - lo, hi - p
+            if left_size &lt; right_size:
+                stack.append((p + 1, hi))
+                hi = p - 1
+            else:
+                stack.append((lo, p - 1))
+                lo = p + 1
+        _insertion_sort(a, lo, hi)
+    return a
+
+def _partition(a: list[int], lo: int, hi: int) -&gt; int:
+    mid = (lo + hi) // 2
+    # median-of-3 pivot selection, moved to `lo`, to avoid O(n^2) on sorted/reverse input
+    if a[mid] &lt; a[lo]:
+        a[mid], a[lo] = a[lo], a[mid]
+    if a[hi] &lt; a[lo]:
+        a[hi], a[lo] = a[lo], a[hi]
+    if a[hi] &lt; a[mid]:
+        a[hi], a[mid] = a[mid], a[hi]
+    a[mid], a[lo] = a[lo], a[mid]
+    pivot = a[lo]
+    i, j = lo + 1, hi
+    while True:
+        while i &lt;= j and a[i] &lt; pivot:
+            i += 1
+        while i &lt;= j and a[j] &gt; pivot:
+            j -= 1
+        if i &gt; j:
+            break
+        a[i], a[j] = a[j], a[i]
+        i += 1
+        j -= 1
+    a[lo], a[j] = a[j], a[lo]
+    return j</code></pre></div><div role="tabpanel" id="panel-quicksort-java" aria-labelledby="tab-quicksort-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Sorting.java</code> &middot; prepareQuicksort, quickSort, medianOfThreeIndex, partition &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Sorting.java#L49">GitHub 원본</a></p><pre><code>    static Prepared prepareQuicksort(Object input) {
+        long[] a = Json.toLongArray(Json.get(Json.asObject(input), &quot;a&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; {
+            long[] copy = a.clone();
+            quickSort(copy, 0, copy.length - 1);
+            return copy;
+        };
+        return new Prepared(body, Sorting::sortedOutput);
+    }
+
+    private static void quickSort(long[] a, int lo, int hi) {
+        while (lo &lt; hi) {
+            if (hi - lo + 1 &lt;= INSERTION_THRESHOLD) {
+                insertionSort(a, lo, hi);
+                return;
+            }
+            int pivotIdx = medianOfThreeIndex(a, lo, hi);
+            int p = partition(a, lo, hi, pivotIdx);
+            if (p - lo &lt; hi - p) {
+                quickSort(a, lo, p - 1);
+                lo = p + 1;
+            } else {
+                quickSort(a, p + 1, hi);
+                hi = p - 1;
+            }
+        }
+    }
+
+    private static int medianOfThreeIndex(long[] a, int lo, int hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] &lt; a[lo]) {
+            swap(a, lo, mid);
+        }
+        if (a[hi] &lt; a[lo]) {
+            swap(a, lo, hi);
+        }
+        if (a[hi] &lt; a[mid]) {
+            swap(a, mid, hi);
+        }
+        return mid;
+    }
+
+    private static int partition(long[] a, int lo, int hi, int pivotIdx) {
+        long pivotVal = a[pivotIdx];
+        swap(a, pivotIdx, hi);
+        int store = lo;
+        for (int k = lo; k &lt; hi; k++) {
+            if (a[k] &lt; pivotVal) {
+                swap(a, k, store);
+                store++;
+            }
+        }
+        swap(a, store, hi);
+        return store;
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>quicksort/edge-two-swapped</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;a&quot;: [
+  2,
+  1
+ ]
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;sorted&quot;: [
+  1,
+  2
+ ]
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"a": [int, ...]}</code></li><li>output: <code>{"sorted": [int, ...]}</code> — 비내림차순</li><li>잰다: 정렬 함수 호출 전체 (입력 배열 복사 포함)</li><li>quicksort 는 median-of-3 피벗 + 작은 구간(≤16) 삽입정렬. 최악 O(n²) 회피가 목적이다.</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

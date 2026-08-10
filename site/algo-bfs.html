@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>너비 우선 탐색 — algorithms-polyglot</title>
+<meta name="description" content="너비 우선 탐색(bfs) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="너비 우선 탐색 — algorithms-polyglot">
+<meta property="og:description" content="너비 우선 탐색(bfs) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Graphs &middot; <code>bfs</code></p>
+  <h1>너비 우선 탐색</h1>
+  <p class="lede"><code>O(V+E)</code> <span class="tag high">HIGH</span>
+   &middot; Number of Islands(LC200, Meta/Google/LinkedIn 출제 보고), Word Ladder(LC127, Google/LinkedIn 출제 보고), Rotting Oranges(LC994), 이진트리 level-order traversal. Reddit 기반 일화적 통계에서 &quot;그래프가 라운드의 약 30%&quot;로 언급됨(비공식).</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>너비 우선 탐색은 그래프의 한 정점에서 출발해 인접한 정점을 가까운 순서대로, 즉 레벨 단위로 넓게 퍼져 나가며 방문하는 탐색 기법입니다. 모든 간선의 가중치가 같다고 가정할 수 있는 그래프에서 출발점으로부터 각 정점까지의 최단 경로를 구하는 데 표준적으로 쓰이며, 그 외에도 연결 요소 찾기, 이분 그래프 판별, 레벨별 그룹핑 등 폭넓게 활용됩니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>너비 우선 탐색은 큐를 사용해 방문할 정점을 관리합니다. 출발 정점을 큐에 넣고 방문 표시를 한 뒤, 큐가 빌 때까지 앞에서 정점을 하나씩 꺼내면서 그 정점의 인접 정점들을 확인합니다. 아직 방문하지 않은 인접 정점을 발견하면 그 자리에서 즉시 방문 표시를 하고 큐의 뒤에 넣습니다. 이 규칙 덕분에 큐 안에는 항상 현재 레벨의 정점들과 다음 레벨의 정점들만 섞여 있고, 먼저 들어온 정점이 먼저 처리되는 큐의 성질 덕분에 자연스럽게 출발점으로부터 가까운 정점부터 순서대로 확정됩니다.</p>
+<p>이 순서 보장이 최단 경로 계산으로 이어지는 이유는, 한 정점이 큐에 처음 들어가는 순간이 바로 그 정점에 도달하는 최단 간선 수가 확정되는 순간이기 때문입니다. 어떤 정점이 레벨 k에서 발견되었다면 그보다 더 짧은 경로로 도달할 방법이 없다는 것이 귀납적으로 성립하며, 이는 큐가 항상 레벨 순서를 유지한 채 비워진다는 불변식에서 나옵니다. 구현 시에는 각 정점을 큐에 넣는 시점에 거리와 부모 정점을 함께 기록해 두면, 탐색이 끝난 뒤 임의의 정점까지의 최단 경로와 그 경로 자체를 역추적으로 복원할 수 있습니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>너비 우선 탐색은 각 정점을 큐에 넣고 빼는 과정에서 정확히 한 번씩만 처리하므로 정점 처리 비용은 O(V)입니다. 또한 각 정점을 처리할 때 그 정점에 연결된 모든 간선을 확인하는데, 인접 리스트로 그래프를 표현했다면 모든 정점에 걸쳐 이 확인 작업을 합산하면 각 간선이 최대 한 번 또는 두 번 확인되므로 O(E)가 됩니다. 두 비용을 더하면 전체 시간복잡도는 O(V+E)가 되며, 이는 그래프의 크기에 비례하는 사실상 최적에 가까운 성능입니다. 다만 인접 행렬로 그래프를 표현하면 인접 여부 확인 자체가 O(V)가 되어 전체가 O(V^2)로 악화되므로 인접 리스트 표현이 필수적입니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>정점을 큐에 넣는 시점이 아니라 큐에서 꺼내는 시점에 방문 표시를 하면, 같은 정점이 여러 번 큐에 중복으로 들어가 시간복잡도가 나빠지거나 결과가 틀릴 수 있습니다.</li><li>무방향 그래프에서 인접 리스트를 만들 때 양방향 간선을 빠뜨리면 실제로는 연결된 정점을 방문하지 못하는 오류가 발생합니다.</li><li>그래프가 여러 연결 요소로 나뉘어 있는 경우, 한 정점에서 시작한 탐색만으로는 전체 정점을 방문할 수 없으므로 모든 정점을 순회하며 미방문 정점마다 탐색을 다시 시작해야 합니다.</li><li>최단 거리뿐 아니라 경로 자체를 복원해야 하는 문제에서 부모 정점 기록을 빠뜨리면, 탐색은 끝났지만 실제 경로를 재구성할 방법이 없어지는 상황에 처합니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-bfs-go" aria-controls="panel-bfs-go" aria-selected="true">Go</button><button role="tab" id="tab-bfs-c" aria-controls="panel-bfs-c" aria-selected="false">C</button><button role="tab" id="tab-bfs-cpp" aria-controls="panel-bfs-cpp" aria-selected="false">C++</button><button role="tab" id="tab-bfs-rust" aria-controls="panel-bfs-rust" aria-selected="false">Rust</button><button role="tab" id="tab-bfs-python" aria-controls="panel-bfs-python" aria-selected="false">Python</button><button role="tab" id="tab-bfs-java" aria-controls="panel-bfs-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-bfs-go" aria-labelledby="tab-bfs-go" tabindex="0"><p class="meta codesrc"><code>impl/go/graph.go</code> &middot; prepareBFS, bfsSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/graph.go#L64">GitHub 원본</a></p><pre><code>func prepareBFS(raw json.RawMessage) (preparedRun, error) {
+	n, edges, source, directed, err := parseGraphSource(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		order, dist := bfsSolve(n, edges, source, directed)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;order&quot;: order, &quot;dist&quot;: dist}
+	}, nil
+}
+
+func bfsSolve(n int, edges []edge, source int, directed bool) ([]int, []int64) {
+	adj := buildAdjacency(n, edges, directed)
+	dist := make([]int64, n)
+	for i := range dist {
+		dist[i] = -1
+	}
+	dist[source] = 0
+	order := make([]int, 0, n)
+	queue := make([]int, 0, n)
+	queue = append(queue, source)
+	for head := 0; head &lt; len(queue); head++ {
+		u := queue[head]
+		order = append(order, u)
+		for _, nb := range adj[u] {
+			if dist[nb.to] == -1 {
+				dist[nb.to] = dist[u] + 1
+				queue = append(queue, nb.to)
+			}
+		}
+	}
+	return order, dist
+}</code></pre></div><div role="tabpanel" id="panel-bfs-c" aria-labelledby="tab-bfs-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/graph.c</code> &middot; bfs_run &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/graph.c#L47">GitHub 원본</a></p><pre><code>static int64_t bfs_run(const void *vin, void **out) {
+    const GraphSourceInput *in = vin;
+    int64_t t0 = now_ns();
+    CSR g = csr_build(&amp;in-&gt;el, in-&gt;directed);
+    int64_t n = g.n;
+
+    int64_t *dist = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(int64_t));
+    for (int64_t i = 0; i &lt; n; i++) dist[i] = -1;
+    int64_t *order = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(int64_t));
+    size_t order_len = 0;
+    int64_t *queue = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(int64_t));
+    size_t qhead = 0, qtail = 0;
+
+    dist[in-&gt;source] = 0;
+    queue[qtail++] = in-&gt;source;
+    order[order_len++] = in-&gt;source;
+    while (qhead &lt; qtail) {
+        int64_t u = queue[qhead++];
+        for (int64_t e = g.head[u]; e &lt; g.head[u + 1]; e++) {
+            int64_t v = g.to[e];
+            if (dist[v] == -1) {
+                dist[v] = dist[u] + 1;
+                queue[qtail++] = v;
+                order[order_len++] = v;
+            }
+        }
+    }
+    free(queue);
+    csr_free(&amp;g);
+
+    int64_t t1 = now_ns();
+    TraversalResult *r = xmalloc(sizeof(TraversalResult));
+    r-&gt;order = order; r-&gt;order_len = order_len;
+    r-&gt;dist = dist; r-&gt;n = (size_t)n;
+    *out = r;
+    return t1 - t0;
+}</code></pre></div><div role="tabpanel" id="panel-bfs-cpp" aria-labelledby="tab-bfs-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/graph.cpp</code> &middot; bfsBody, run_bfs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/graph.cpp#L59">GitHub 원본</a></p><pre><code>TraversalResult bfsBody(const TraversalInput&amp; in) {
+    const std::size_t n = static_cast&lt;std::size_t&gt;(in.graph.n);
+    const auto adj = buildAdjacency(in.graph, in.directed);
+    TraversalResult r;
+    r.dist.assign(n, -1);
+    r.order.reserve(n);
+
+    std::queue&lt;int&gt; frontier;
+    const int src = static_cast&lt;int&gt;(in.source);
+    r.dist[static_cast&lt;std::size_t&gt;(src)] = 0;
+    frontier.push(src);
+    while (!frontier.empty()) {
+        const int u = frontier.front();
+        frontier.pop();
+        r.order.push_back(u);
+        for (const int v : adj[static_cast&lt;std::size_t&gt;(u)]) {
+            if (r.dist[static_cast&lt;std::size_t&gt;(v)] == -1) {
+                r.dist[static_cast&lt;std::size_t&gt;(v)] = r.dist[static_cast&lt;std::size_t&gt;(u)] + 1;
+                frontier.push(v);
+            }
+        }
+    }
+    return r;
+}
+
+json::Value run_bfs(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;TraversalInput, TraversalResult&gt;(input, repeat, warmup, ns, parseTraversalInput,
+                                                       bfsBody, serializeTraversalResult);
+}</code></pre></div><div role="tabpanel" id="panel-bfs-rust" aria-labelledby="tab-bfs-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/graph.rs</code> &middot; bfs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/graph.rs#L9">GitHub 원본</a></p><pre><code>pub fn bfs(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let g = parse_graph(get(input, &quot;graph&quot;)?)?;
+    let source = as_usize(get(input, &quot;source&quot;)?)?;
+    let directed = as_bool(get(input, &quot;directed&quot;)?)?;
+
+    let ((order, dist), ns) = time_repeats(warmup, repeat, || {
+        let adj = build_adjacency(&amp;g, directed);
+        let n = g.n;
+        let mut dist = vec![-1i64; n];
+        let mut order = Vec::new();
+        let mut visited = vec![false; n];
+        let mut q = VecDeque::new();
+        visited[source] = true;
+        dist[source] = 0;
+        q.push_back(source);
+        while let Some(u) = q.pop_front() {
+            order.push(u);
+            for &amp;(v, _w) in &amp;adj[u] {
+                if !visited[v] {
+                    visited[v] = true;
+                    dist[v] = dist[u] + 1;
+                    q.push_back(v);
+                }
+            }
+        }
+        (order, dist)
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;order&quot;.into(), usize_arr(&amp;order));
+    out.insert(&quot;dist&quot;.into(), i64_arr(&amp;dist));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-bfs-python" aria-labelledby="tab-bfs-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/graph.py</code> &middot; bfs, _bfs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/graph.py#L12">GitHub 원본</a></p><pre><code>def bfs(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    n, edges = parse_graph(d.get(&quot;graph&quot;))
+    source = as_int(d.get(&quot;source&quot;), &quot;input.source must be an int&quot;)
+    directed = as_bool(d.get(&quot;directed&quot;), &quot;input.directed must be a bool&quot;)
+    order, dist = _bfs(n, unweighted_adjacency(n, edges, directed), source)
+    return {&quot;order&quot;: order, &quot;dist&quot;: dist}
+
+def _bfs(n: int, adj: list[list[int]], source: int) -&gt; tuple[list[int], list[int]]:
+    dist = [-1] * n
+    dist[source] = 0
+    order: list[int] = []
+    queue: deque[int] = deque([source])
+    while queue:
+        u = queue.popleft()
+        order.append(u)
+        for v in adj[u]:
+            if dist[v] == -1:
+                dist[v] = dist[u] + 1
+                queue.append(v)
+    return order, dist</code></pre></div><div role="tabpanel" id="panel-bfs-java" aria-labelledby="tab-bfs-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Graph.java</code> &middot; prepareBfs, bfsTraverse &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Graph.java#L111">GitHub 원본</a></p><pre><code>    static Prepared prepareBfs(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        Map&lt;String, Object&gt; graphJson = Json.asObject(Json.get(in, &quot;graph&quot;));
+        int n = readN(graphJson);
+        long[][] edges = readEdges(graphJson);
+        int source = Json.asInt(Json.get(in, &quot;source&quot;));
+        boolean directed = Json.asBoolean(Json.get(in, &quot;directed&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; bfsTraverse(buildCsr(n, edges, directed), source);
+        return new Prepared(body, Graph::orderDistOutput);
+    }
+
+    private static Object[] bfsTraverse(Csr csr, int source) {
+        int n = csr.n;
+        long[] dist = new long[n];
+        Arrays.fill(dist, -1);
+        int[] order = new int[n];
+        int orderLen = 0;
+        int[] queue = new int[n];
+        int qh = 0;
+        int qt = 0;
+        dist[source] = 0;
+        queue[qt++] = source;
+        while (qh &lt; qt) {
+            int u = queue[qh++];
+            order[orderLen++] = u;
+            for (int p = csr.starts[u]; p &lt; csr.starts[u + 1]; p++) {
+                int v = csr.to[p];
+                if (dist[v] == -1) {
+                    dist[v] = dist[u] + 1;
+                    queue[qt++] = v;
+                }
+            }
+        }
+        return new Object[]{Arrays.copyOf(order, orderLen), dist};
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>bfs/edge-parallel</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;directed&quot;: false,
+ &quot;graph&quot;: {
+  &quot;edges&quot;: [
+   [
+    0,
+    1,
+    5
+   ],
+   [
+    0,
+    1,
+    2
+   ],
+   [
+    1,
+    2,
+    1
+   ]
+  ],
+  &quot;n&quot;: 3
+ },
+ &quot;source&quot;: 0
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;dist&quot;: [
+  0,
+  1,
+  2
+ ],
+ &quot;order&quot;: [
+  0,
+  1,
+  2
+ ]
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"graph": {"n": int, "edges": [[u,v,w], ...]}, "source": int, "directed": bool}</code></li><li>output: <code>{"order": [int, ...], "dist": [int, ...]}</code> — <code>order</code> 는 방문 순서.</li></ul>
+<p>인접 리스트는 <strong>정점 번호 오름차순</strong>으로 정렬해 순회한다(이 정렬이 없으면 순서가 언어마다 다르다). 도달 불가는 <code>dist = -1</code>. <code>dfs</code> 는 재귀 대신 명시적 스택을 쓰되 전위 순서를 낸다.</p>
+<ul><li>잰다: 인접 리스트 구축부터 순회 완료까지</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

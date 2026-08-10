@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -92,7 +92,383 @@ breaks = [0, next[0], next[next[0]], ...]      # n에 도달할 때까지</code>
 <p>세 가지가 실제로 값을 가른다. 슬랙의 세제곱은 최대 <code>(10^4)^3 = 10^12</code>이라 32비트를 넘으므로 누적은 64비트로 한다. 폭 계산은 단어 사이에만 공백이 들어간다는 것을 지켜야 한다 - <code>w[i..j]</code>의 사용 폭은 <code>sum(w) + (j - i)</code>이지 <code>sum(w) + (j - i + 1)</code>이 아니다. 그리고 동률 갱신은 <code>&lt;</code>로, <code>j</code>는 오름차순으로 훑어야 사전순 최소 <code>breaks</code>가 나온다.</p>
 <h3 id="일반적인-교훈">일반적인 교훈</h3>
 <p>"마지막 원소는 규칙이 다르다"는 조건은 사소해 보이지만 점화식의 방향 자체를 정한다. 앞에서부터 채우며 "이게 마지막 줄이 될까"를 매 단계 판단하려 들지 말고, 뒤에서부터 "여기부터 끝까지의 최소 비용"을 정의하면 그 판단이 <code>j == n</code>이라는 조건 하나로 저절로 풀린다.</p>
-<p>그리고 저장소 전체에 적용되는 관례라고 해서 모든 문제에서 똑같이 위험한 것은 아니다. 관례가 실제로 문제를 일으키는지는 그 문제의 비용 구조에 달려 있다. 여기서는 직접 확인해야 했다 - "적용된다"는 문서의 문장을 그대로 믿고 넘어갔다면, 이 문제에서는 그 걱정이 실제로는 공짜였다는 사실을 놓쳤을 것이다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 분할 DP(partition/segmentation DP), 그중에서도 원소를 순서대로 연속한 구간으로 나누고 구간마다 비용 함수를 매겨 총합을 최소화하는 유형. 점화식은 통상 "i번째 원소부터 끝까지 최적으로 나누는 비용"을 뒤에서부터 정의하고, 각 구간의 경계 후보를 앞으로 훑으며 최소를 취한다. 줄바꿈, 페이지 배치, 구간 절단 문제 계열에서 반복적으로 나오는 표준 형태다.</p>
+<p>그리고 저장소 전체에 적용되는 관례라고 해서 모든 문제에서 똑같이 위험한 것은 아니다. 관례가 실제로 문제를 일으키는지는 그 문제의 비용 구조에 달려 있다. 여기서는 직접 확인해야 했다 - "적용된다"는 문서의 문장을 그대로 믿고 넘어갔다면, 이 문제에서는 그 걱정이 실제로는 공짜였다는 사실을 놓쳤을 것이다.</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-typeset-lines-go" aria-controls="panel-p-typeset-lines-go" aria-selected="true">Go</button><button role="tab" id="tab-p-typeset-lines-c" aria-controls="panel-p-typeset-lines-c" aria-selected="false">C</button><button role="tab" id="tab-p-typeset-lines-cpp" aria-controls="panel-p-typeset-lines-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-typeset-lines-rust" aria-controls="panel-p-typeset-lines-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-typeset-lines-python" aria-controls="panel-p-typeset-lines-python" aria-selected="false">Python</button><button role="tab" id="tab-p-typeset-lines-java" aria-controls="panel-p-typeset-lines-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-typeset-lines-go" aria-labelledby="tab-p-typeset-lines-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_typeset_lines.go</code> &middot; prepareTypesetLines, typesetLinesSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_typeset_lines.go#L22">GitHub 원본</a></p><pre><code>func prepareTypesetLines(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;widths&quot;, &quot;line_width&quot;); err != nil {
+		return nil, err
+	}
+	var in typesetLinesInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;widths\&quot;:[int,...],\&quot;line_width\&quot;:int}: %w&quot;, err)
+	}
+	if in.LineWidth &lt;= 0 {
+		return nil, fmt.Errorf(&quot;line_width must be &gt; 0, got %d&quot;, in.LineWidth)
+	}
+	for i, w := range in.Widths {
+		if w &lt;= 0 || w &gt; in.LineWidth {
+			return nil, fmt.Errorf(&quot;widths[%d]=%d must satisfy 0 &lt; w &lt;= line_width=%d&quot;, i, w, in.LineWidth)
+		}
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		cost, breaks := typesetLinesSolve(in.Widths, in.LineWidth)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;cost&quot;: cost, &quot;breaks&quot;: breaks}
+	}, nil
+}
+
+func typesetLinesSolve(widths []int64, lineWidth int64) (int64, []int) {
+	n := len(widths)
+	if n == 0 {
+		return 0, make([]int, 0)
+	}
+	const inf = int64(1) &lt;&lt; 62
+	best := make([]int64, n+1)
+	nextJ := make([]int, n+1)
+	best[n] = 0
+	for i := n - 1; i &gt;= 0; i-- {
+		best[i] = inf
+		nextJ[i] = -1
+		var sum int64
+		for j := i + 1; j &lt;= n; j++ {
+			sum += widths[j-1]
+			width := sum + int64(j-i-1) // one space between each pair of words, none trailing
+			if width &gt; lineWidth {
+				break // sum only grows as j increases, so every later j is infeasible too
+			}
+			var lineCost int64
+			if j != n {
+				slack := lineWidth - width
+				lineCost = slack * slack * slack
+			}
+			total := lineCost + best[j]
+			if total &lt; best[i] {
+				best[i] = total
+				nextJ[i] = j
+			}
+		}
+	}
+
+	breaks := make([]int, 0)
+	pos := 0
+	for pos &lt; n {
+		breaks = append(breaks, pos)
+		pos = nextJ[pos]
+	}
+	return best[0], breaks
+}</code></pre></div><div role="tabpanel" id="panel-p-typeset-lines-c" aria-labelledby="tab-p-typeset-lines-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; typeset_parse, typeset_free_input, typeset_run, typeset_emit, typeset_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L936">GitHub 원본</a></p><pre><code>static void *typeset_parse(const JsonValue *input) {
+    const JsonValue *wv = json_obj_get(input, &quot;widths&quot;);
+    const JsonValue *lwv = json_obj_get(input, &quot;line_width&quot;);
+    if (!json_is_array(wv) || !json_is_int(lwv)) { set_err(&quot;input.widths (array) and input.line_width (int) required&quot;); return NULL; }
+    int64_t line_width = json_int(lwv);
+    if (line_width &lt; 1) { set_err(&quot;input.line_width must be &gt;= 1&quot;); return NULL; }
+    size_t n = json_arr_len(wv);
+    TypesetInput *in = xmalloc(sizeof(TypesetInput));
+    in-&gt;n = n;
+    in-&gt;line_width = line_width;
+    in-&gt;widths = n &gt; 0 ? xmalloc(n * sizeof(int64_t)) : NULL;
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(wv, i);
+        if (!json_is_int(e)) { set_err(&quot;input.widths[%zu] must be an int&quot;, i); free(in-&gt;widths); free(in); return NULL; }
+        int64_t w = json_int(e);
+        if (w &lt; 1 || w &gt; line_width) { set_err(&quot;input.widths[%zu] must satisfy 0 &lt; w &lt;= line_width&quot;, i); free(in-&gt;widths); free(in); return NULL; }
+        in-&gt;widths[i] = w;
+    }
+    return in;
+}
+
+static void typeset_free_input(void *p) { TypesetInput *in = p; free(in-&gt;widths); free(in); }
+
+static int64_t typeset_run(const void *vin, void **out) {
+    const TypesetInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+
+    if (n == 0) {
+        int64_t t1 = now_ns();
+        TypesetResult *r = xmalloc(sizeof(TypesetResult));
+        r-&gt;cost = 0;
+        r-&gt;breaks = NULL;
+        r-&gt;breaks_len = 0;
+        *out = r;
+        return t1 - t0;
+    }
+
+    int64_t *prefix = xmalloc((size_t)(n + 1) * sizeof(int64_t));
+    prefix[0] = 0;
+    for (int64_t i = 0; i &lt; n; i++) prefix[i + 1] = prefix[i] + in-&gt;widths[i];
+
+    const int64_t TS_INF = INT64_MAX / 4;
+    int64_t *best = xmalloc((size_t)(n + 1) * sizeof(int64_t));
+    int64_t *choice = xmalloc((size_t)(n + 1) * sizeof(int64_t));
+    best[n] = 0;
+    choice[n] = -1;
+
+    for (int64_t i = n - 1; i &gt;= 0; i--) {
+        best[i] = TS_INF;
+        choice[i] = -1;
+        for (int64_t j = i + 1; j &lt;= n; j++) {
+            int64_t width_used = (prefix[j] - prefix[i]) + (j - i - 1);
+            if (width_used &gt; in-&gt;line_width) break; /* only grows as j increases */
+            int64_t slack = in-&gt;line_width - width_used;
+            int64_t line_cost = (j == n) ? 0 : slack * slack * slack;
+            int64_t total = line_cost + best[j];
+            if (total &lt; best[i]) {
+                best[i] = total;
+                choice[i] = j;
+            }
+        }
+    }
+
+    I64Vec breaks; i64v_init(&amp;breaks);
+    int64_t i = 0;
+    while (i &lt; n) {
+        i64v_push(&amp;breaks, i);
+        i = choice[i];
+    }
+    int64_t total_cost = best[0];
+
+    free(prefix);
+    free(best);
+    free(choice);
+
+    int64_t t1 = now_ns();
+    TypesetResult *r = xmalloc(sizeof(TypesetResult));
+    r-&gt;cost = total_cost;
+    r-&gt;breaks = breaks.data;
+    r-&gt;breaks_len = breaks.len;
+    *out = r;
+    return t1 - t0;
+}
+
+static void typeset_emit(JsonWriter *w, const void *vr) {
+    const TypesetResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;breaks&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;breaks_len; i++) { jw_sep(w); jw_int(w, r-&gt;breaks[i]); }
+    jw_arr_end(w);
+    jw_sep(w); jw_key(w, &quot;cost&quot;); jw_int(w, r-&gt;cost);
+    jw_obj_end(w);
+}
+
+static void typeset_free_result(void *vr) { TypesetResult *r = vr; free(r-&gt;breaks); free(r); }</code></pre></div><div role="tabpanel" id="panel-p-typeset-lines-cpp" aria-labelledby="tab-p-typeset-lines-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems4.cpp</code> &middot; parseTypesetLinesInput, typesetLinesBody, serializeTypesetLinesResult, run_typeset_lines &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems4.cpp#L168">GitHub 원본</a></p><pre><code>TypesetLinesInput parseTypesetLinesInput(const json::Value&amp; input) {
+    TypesetLinesInput in;
+    in.widths = parseIntArray(input.at(&quot;widths&quot;));
+    in.lineWidth = input.at(&quot;line_width&quot;).asInt();
+    for (const Int w : in.widths) {
+        if (w &lt;= 0 || w &gt; in.lineWidth) throw json::SchemaError(&quot;typeset-lines word width out of range&quot;);
+    }
+    return in;
+}
+
+TypesetLinesResult typesetLinesBody(const TypesetLinesInput&amp; in) {
+    const std::size_t n = in.widths.size();
+    TypesetLinesResult r;
+    if (n == 0) return r;
+
+    std::vector&lt;Int&gt; prefix(n + 1, 0);
+    for (std::size_t k = 0; k &lt; n; ++k) prefix[k + 1] = prefix[k] + in.widths[k];
+
+    std::vector&lt;Int&gt; best(n + 1, 0);
+    std::vector&lt;std::size_t&gt; nextBreak(n + 1, n);
+    for (std::size_t i = n; i-- &gt; 0;) {
+        Int bestCost = std::numeric_limits&lt;Int&gt;::max();
+        std::size_t bestJ = n;
+        for (std::size_t j = i + 1; j &lt;= n; ++j) {
+            const Int wordsWidth = prefix[j] - prefix[i];
+            const Int gaps = static_cast&lt;Int&gt;(j - i - 1);
+            const Int lineWidthUsed = wordsWidth + gaps;
+            if (lineWidthUsed &gt; in.lineWidth) break;  // widths only grow as j grows
+            const Int slack = in.lineWidth - lineWidthUsed;
+            const Int lineCost = (j == n) ? 0 : slack * slack * slack;
+            const Int total = lineCost + best[j];
+            if (total &lt; bestCost) {
+                bestCost = total;
+                bestJ = j;
+            }
+        }
+        best[i] = bestCost;
+        nextBreak[i] = bestJ;
+    }
+
+    r.cost = best[0];
+    std::size_t cur = 0;
+    while (cur &lt; n) {
+        r.breaks.push_back(static_cast&lt;Int&gt;(cur));
+        cur = nextBreak[cur];
+    }
+    return r;
+}
+
+json::Value serializeTypesetLinesResult(const TypesetLinesResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;cost&quot;, json::Value::integer(r.cost));
+    json::Value breaks = json::Value::array();
+    for (const Int b : r.breaks) breaks.push(json::Value::integer(b));
+    out.set(&quot;breaks&quot;, std::move(breaks));
+    return out;
+}
+
+json::Value run_typeset_lines(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;TypesetLinesInput, TypesetLinesResult&gt;(
+        input, repeat, warmup, ns, parseTypesetLinesInput, typesetLinesBody, serializeTypesetLinesResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-typeset-lines-rust" aria-labelledby="tab-p-typeset-lines-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/typeset_lines.rs</code> &middot; typeset_lines &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/typeset_lines.rs#L8">GitHub 원본</a></p><pre><code>pub fn typeset_lines(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let widths = int_array(get(input, &quot;widths&quot;)?)?;
+    let line_width = crate::common::as_i64(get(input, &quot;line_width&quot;)?)?;
+
+    let ((cost, breaks), ns) = time_repeats(warmup, repeat, || {
+        let n = widths.len();
+        if n == 0 {
+            return (0i64, Vec::new());
+        }
+
+        let mut prefix = vec![0i64; n + 1];
+        for i in 0..n {
+            prefix[i + 1] = prefix[i] + widths[i];
+        }
+
+        let mut best = vec![0i64; n + 1];
+        let mut choice = vec![n; n + 1];
+        // best[n] = 0 by construction (vec default)
+        for i in (0..n).rev() {
+            let mut best_i = i64::MAX;
+            let mut choice_i = n;
+            for j in (i + 1)..=n {
+                let width = (prefix[j] - prefix[i]) + (j - i - 1) as i64;
+                if width &gt; line_width {
+                    break; // widths are positive; only grows from here
+                }
+                let slack = line_width - width;
+                let line_cost = if j == n { 0i64 } else { slack * slack * slack };
+                let candidate = line_cost + best[j];
+                if candidate &lt; best_i {
+                    best_i = candidate;
+                    choice_i = j;
+                }
+            }
+            best[i] = best_i;
+            choice[i] = choice_i;
+        }
+
+        let mut breaks = Vec::new();
+        let mut cur = 0usize;
+        while cur &lt; n {
+            breaks.push(cur);
+            cur = choice[cur];
+        }
+        (best[0], breaks)
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;cost&quot;.into(), Value::from(cost));
+    out.insert(&quot;breaks&quot;.into(), usize_arr(&amp;breaks));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-typeset-lines-python" aria-labelledby="tab-p-typeset-lines-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; p_typeset_lines, _typeset_lines &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L197">GitHub 원본</a></p><pre><code>def p_typeset_lines(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    widths = int_list(d.get(&quot;widths&quot;), &quot;input.widths must be a list of ints&quot;)
+    line_width = as_int(d.get(&quot;line_width&quot;), &quot;input.line_width must be an int&quot;)
+    require(line_width &gt; 0, &quot;input.line_width must be &gt; 0&quot;)
+    for w in widths:
+        require(0 &lt; w &lt;= line_width, &quot;each width must be in (0, line_width]&quot;)
+    cost, breaks = _typeset_lines(widths, line_width)
+    return {&quot;cost&quot;: cost, &quot;breaks&quot;: breaks}
+
+def _typeset_lines(widths: list[int], line_width: int) -&gt; tuple[int, list[int]]:
+    n = len(widths)
+    if n == 0:
+        return 0, []
+    best = [0] * (n + 1)
+    nxt = [-1] * (n + 1)
+    for i in range(n - 1, -1, -1):
+        total_width = 0
+        best_here: int | None = None
+        best_j = -1
+        for j in range(i + 1, n + 1):
+            total_width += widths[j - 1]
+            used = total_width + (j - i - 1)  # words plus the spaces between them
+            if used &gt; line_width:
+                break
+            slack = line_width - used
+            line_cost = 0 if j == n else slack * slack * slack
+            candidate = line_cost + best[j]
+            # Strict `&lt;`, scanning j ascending: the FIRST (smallest) j reaching the
+            # minimum wins and is never displaced by an equally-good larger j. This
+            # is what makes `breaks` lexicographically smallest (problem.md&#x27;s trap:
+            # `&lt;=` would let the largest tied j win instead).
+            if best_here is None or candidate &lt; best_here:
+                best_here = candidate
+                best_j = j
+        # A word never exceeds line_width on its own (input constraint), so a
+        # solution from i always exists; best_here is never None here.
+        best[i] = best_here if best_here is not None else 0
+        nxt[i] = best_j
+    breaks: list[int] = []
+    i = 0
+    while i &lt; n:
+        breaks.append(i)
+        i = nxt[i]
+    return best[0], breaks
+
+
+# ---------------------------------------------------------------------------
+# p-warehouse-pack — group knapsack, one item per category
+# ---------------------------------------------------------------------------</code></pre></div><div role="tabpanel" id="panel-p-typeset-lines-java" aria-labelledby="tab-p-typeset-lines-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; prepareTypesetLines, computeTypesetLines &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L583">GitHub 원본</a></p><pre><code>    static Prepared prepareTypesetLines(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        long[] widths = Json.toLongArray(Json.get(in, &quot;widths&quot;));
+        long lineWidth = Json.asLong(Json.get(in, &quot;line_width&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeTypesetLines(widths, lineWidth);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Object[] res = (Object[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;cost&quot;, (Long) res[0]);
+            out.put(&quot;breaks&quot;, Json.intArrayToJson((int[]) res[1]));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static Object[] computeTypesetLines(long[] widths, long lineWidth) {
+        int n = widths.length;
+        if (n == 0) {
+            return new Object[]{0L, new int[0]};
+        }
+        long[] prefix = new long[n + 1];
+        for (int i = 0; i &lt; n; i++) {
+            prefix[i + 1] = prefix[i] + widths[i];
+        }
+
+        long[] best = new long[n + 1];
+        int[] nextBreak = new int[n + 1];
+        best[n] = 0L;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            best[i] = Long.MAX_VALUE;
+            for (int j = i + 1; j &lt;= n; j++) {
+                long usedWidth = (prefix[j] - prefix[i]) + (j - i - 1);
+                if (usedWidth &gt; lineWidth) {
+                    break;
+                }
+                long slack = lineWidth - usedWidth;
+                long lineCost = (j == n) ? 0L : slack * slack * slack;
+                long candidate = lineCost + best[j];
+                if (candidate &lt; best[i]) {
+                    best[i] = candidate;
+                    nextBreak[i] = j;
+                }
+            }
+        }
+
+        List&lt;Integer&gt; breaksList = new ArrayList&lt;&gt;();
+        int i = 0;
+        while (i &lt; n) {
+            breaksList.add(i);
+            i = nextBreak[i];
+        }
+        int[] breaks = new int[breaksList.size()];
+        for (int k = 0; k &lt; breaks.length; k++) {
+            breaks[k] = breaksList.get(k);
+        }
+        return new Object[]{best[0], breaks};
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 분할 DP(partition/segmentation DP), 그중에서도 원소를 순서대로 연속한 구간으로 나누고 구간마다 비용 함수를 매겨 총합을 최소화하는 유형. 점화식은 통상 "i번째 원소부터 끝까지 최적으로 나누는 비용"을 뒤에서부터 정의하고, 각 구간의 경계 후보를 앞으로 훑으며 최소를 취한다. 줄바꿈, 페이지 배치, 구간 절단 문제 계열에서 반복적으로 나오는 표준 형태다.</p>
 <p>이 저장소가 이 문제를 재출제로 인정하는 근거는 셋이다.</p>
 <p><strong>설정이 새롭다.</strong> 폭이 정해진 단에 단어를 배치하는 조판 문제로 지문을 처음부터 썼다.</p>
 <p><strong>추가 제약이 풀이의 모양을 바꾼다.</strong> "마지막 줄의 비용은 0"이라는 규칙 하나가 핵심이다. 이 규칙이 없으면 점화식은 모든 구간에 똑같은 비용 함수를 적용하는 표준형으로 끝나지만, 이 규칙이 있으면 "지금 채우는 구간이 마지막인가"를 판별해야 하고, 그 판별은 분할이 끝나야 확정되는 정보다. 그래서 순방향으로는 자연스럽게 안 풀리고 뒤에서부터 정의해야 한다는 방향성 자체가 이 제약에서 나온다.</p>

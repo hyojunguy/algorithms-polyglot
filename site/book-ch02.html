@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 계약이 코드보다 먼저다 — algorithms-polyglot</title>
+<meta name="description" content="해설 이북 2장, 계약이 코드보다 먼저다.">
+<meta property="og:title" content="02 계약이 코드보다 먼저다 — algorithms-polyglot">
+<meta property="og:description" content="해설 이북 2장, 계약이 코드보다 먼저다.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html" aria-current="page">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">해설 이북 &middot; 02 / 08</p>
+  <h1>계약이 코드보다 먼저다</h1>
+</div>
+<section class="section"><div class="prose wide"><p>여섯 개 언어로 같은 알고리즘을 짜는 프로젝트에서 제일 먼저 무너지는 지점은 알고리즘 자체가 아닙니다. 무엇을 입력받고 무엇을 내놓을지 여섯 구현이 조금씩 다르게 이해하는 순간입니다. Python 판이 리스트를 통째로 받고, C 판이 파일을 스트리밍으로 읽고, Rust 판이 제네릭으로 일반화해 버리면, 나중에 나오는 벤치마크 숫자는 알고리즘의 속도가 아니라 각자의 입출력 처리 속도를 잰 것이 됩니다. 그래서 이 저장소는 코드를 짜기 전에 계약부터 고정합니다. <code>spec/CONTRACT.md</code>와 <code>spec/SCHEMAS.md</code>가 그 계약이고, 24개 알고리즘과 여섯 언어를 곱한 144개 구현이 매번 같은 대상을 가리키게 만드는 유일한 장치입니다.</p>
+<h3 id="하나의-실행-파일-하나의-인터페이스">하나의 실행 파일, 하나의 인터페이스</h3>
+<p>계약이 제일 먼저 고정하는 것은 실행 형태입니다. 각 언어는 알고리즘마다 바이너리를 따로 만들지 않고, 단일 실행 파일 하나로 전부 받습니다.</p>
+<pre><code>&lt;runner&gt; --algo &lt;algo-id&gt; --input &lt;path.json&gt; [--repeat N] [--warmup N]</code></pre>
+<p><code>--algo</code>는 어떤 알고리즘을 돌릴지 지정하고 미지원 id는 종료 코드 2로 즉시 걸러집니다. <code>--input</code>은 케이스 파일 경로이거나 표준입력을 가리키는 하이픈입니다. <code>--repeat</code>은 본체를 여러 번 반복해 매 회차 시간을 전부 보고하게 하고, <code>--warmup</code>은 계측 전에 버릴 실행 횟수를 정합니다. 워밍업 인자가 따로 있는 이유는 JIT를 쓰는 언어 때문입니다. 워밍업 없이 첫 실행부터 시간을 재면 JVM이 아직 컴파일 중인 상태를 언어의 특성인 양 보고하게 됩니다.</p>
+<p>입력 파일의 최상위 형식도 고정되어 있습니다. <code>case_id</code>, <code>algo</code>, <code>input</code> 세 키만 허용하고, 인코딩은 UTF-8에 개행은 LF로 못박습니다. 이 정도로 사소해 보이는 규칙까지 계약에 넣은 이유는, 여섯 개 툴체인이 각자 기본값을 다르게 가지고 있어서입니다. 어느 하나라도 CRLF나 BOM을 기본으로 쓰면 파싱 단계에서부터 갈라집니다.</p>
+<h3 id="stdout은-결과-한-줄-그-밖은-전부-stderr">stdout은 결과 한 줄, 그 밖은 전부 stderr</h3>
+<p>출력 규칙도 똑같이 좁습니다. stdout에는 JSON 한 줄만 나가고, 로그와 진행률과 경고는 전부 stderr로 갑니다.</p>
+<pre class="lang-json"><code>{&quot;case_id&quot;:&quot;...&quot;,&quot;algo&quot;:&quot;...&quot;,&quot;output&quot;:{...},&quot;ns&quot;:[1234567],&quot;lang&quot;:&quot;rust&quot;}</code></pre>
+<p><code>output</code>은 정규화된 결과, <code>ns</code>는 알고리즘 본체만 잰 나노초 배열로 길이가 <code>--repeat</code>과 같습니다. 여기서 진짜 까다로운 부분은 <code>ns</code>가 재는 구간의 경계입니다. 계약은 제외할 것과 포함할 것을 명시적으로 나눕니다. 프로세스 기동, JSON 파싱, 파일 읽기, 출력 직렬화, 메모리 해제는 전부 <code>ns</code>에서 빠집니다. 실재하는 비용이지만 언어 런타임의 비용이지 알고리즘의 비용이 아니기 때문입니다. 대신 입력 자료구조를 만드는 과정, 예를 들어 그래프 알고리즘이라면 인접 리스트를 구축하는 부분부터는 포함됩니다. 답이 확정되는 순간까지가 계측 구간입니다. 이 경계가 그래도 애매한 알고리즘이 있으면 <code>spec/&lt;algo&gt;.md</code>가 그 알고리즘 한정으로 다시 못박습니다.</p>
+<p>계측 경계를 이렇게까지 좁게 정의하지 않으면 벤치마크는 처음부터 무의미해집니다. 어떤 언어는 파일 읽기가 느려서 전체 시간이 길어 보이고, 어떤 언어는 JSON 파서가 빨라서 알고리즘 자체가 빠른 것처럼 착시를 일으킵니다. 계약이 잡아주는 것은 정확히 이 착시입니다.</p>
+<h3 id="schemas-md가-타이브레이크를-못박는-이유">SCHEMAS.md가 타이브레이크를 못박는 이유</h3>
+<p><code>CONTRACT.md</code>가 여섯 구현의 껍데기를 맞춘다면, <code>spec/SCHEMAS.md</code>는 알맹이를 맞춥니다. 26개 알고리즘 각각의 입력과 출력 스키마, 그리고 그 안에 숨어 있는 <strong>타이브레이크 규칙</strong>을 정의합니다. 타이브레이크가 필요한 이유는 단순합니다. 최적해가 여럿인 문제가 생각보다 많기 때문입니다. 최장 증가 부분수열은 같은 길이의 해가 여러 개 있을 수 있고, 구간 스케줄링은 같은 개수를 고르는 조합이 여럿 있을 수 있고, 배낭 문제도 같은 가치를 내는 선택 집합이 여럿일 수 있습니다. 스펙이 "아무 해나 내면 된다"고 남겨두면, 여섯 언어는 각자의 탐색 순서를 따라 각자 다른 정답을 냅니다. 전부 맞는 답인데도 서로 다르면, 정합성 게이트는 이걸 불일치로 보고할 수밖에 없습니다.</p>
+<p>이 저장소가 실제로 겪은 사례가 <code>SCHEMAS.md</code>의 <code>lis</code> 항목에 그대로 적혀 있습니다. 원래 스펙은 "엄격 증가하는 수열, 인덱스 사전순 최소" 한 줄이었습니다. 그런데 값도 엄격 증가하고 인덱스도 엄격 증가라서, 이 문장만으로는 값을 출력하는지 인덱스를 출력하는지가 정해지지 않았습니다. 결과적으로 여섯 구현 중 다섯 개는 값으로 읽었고 하나는 인덱스로 읽었습니다. 기준 구현 하나를 정답으로 삼는 골든 파일 방식이었다면 "그 하나가 틀렸다"로 조용히 끝났을 일입니다. 이 저장소는 여섯 출력을 서로 대조하는 상호일치 방식을 쓰기 때문에, 다섯 대 하나로 갈리는 순간 스펙 자체가 덜 쓰였다는 사실이 드러났습니다. 스키마 문서는 이후 값과 인덱스를 각각 다른 문장으로 나눠, 어느 쪽을 출력하는지와 어느 쪽으로 최소값을 고르는지를 분리해서 명시하도록 고쳤습니다.</p>
+<h3 id="타이브레이크는-전순서여야-한다">타이브레이크는 전순서여야 한다</h3>
+<p>타이브레이크 규칙을 정할 때 가장 흔히 저지르는 실수는 부분 순서로 멈추는 것입니다. 예를 들어 "종료시각이 빠른 것을 먼저 고른다"는 규칙만 있으면, 종료시각이 완전히 같은 두 구간이 있을 때 어느 쪽을 먼저 고를지가 정해지지 않습니다. 이 상태로 정렬을 돌리면 결과는 각 언어의 정렬 함수가 우연히 어떤 순서를 유지하느냐에 달리게 됩니다. 어떤 언어의 정렬은 동률인 원소의 원래 순서를 보존하고, 어떤 언어의 정렬은 보존하지 않습니다. 스펙이 부분 순서만 정의하면, 정렬 안정성이라는 언어 구현의 세부사항이 결과값에 그대로 새어 들어옵니다. 알고리즘은 똑같이 맞게 짰는데도 출력이 갈리는 상황이 벌어집니다.</p>
+<p>그래서 이 저장소의 타이브레이크는 동률이 완전히 사라질 때까지 기준을 겹겹이 쌓아, 마지막에는 반드시 유일한 값으로 귀결되게 만듭니다. 구간 스케줄링 항목이 그 모양을 보여줍니다. 종료시각 오름차순으로 정렬하고, 그래도 같으면 시작시각 오름차순으로, 그래도 같으면 입력에서 주어진 인덱스 오름차순으로 정합니다. 인덱스는 같은 값을 가진 원소가 있을 수 없는 유일 키이므로, 이 세 번째 기준까지 내려가면 동률은 논리적으로 존재할 수 없습니다. 이렇게 끝까지 유일 키로 떨어지는 순서를 전순서라고 부릅니다. 부분 순서를 아무리 정교하게 쌓아도 마지막에 유일 키가 없으면 전순서가 아니고, 전순서가 아니면 언어별 정렬 구현의 차이가 결과에 스며들 여지가 남습니다.</p>
+<h3 id="바이트로-대조하기-위한-출력-정규화">바이트로 대조하기 위한 출력 정규화</h3>
+<p>타이브레이크로 "어떤 해를 고를지"를 정했다면, 그다음은 "그 해를 어떻게 적을지"를 정할 차례입니다. 여섯 개의 출력이 사람 눈으로 보기에 같은 것과, 기계가 바이트 단위로 같다고 판정하는 것은 다른 문제입니다. <code>CONTRACT.md</code>는 이를 위해 다섯 가지 정규화 규칙을 둡니다.</p>
+<div class="tablewrap"><table><thead><tr><th>규칙</th><th>요지</th></tr></thead><tbody><tr><td>키 정렬</td><td>사전순, 공백 없음</td></tr><tr><td>부동소수 금지</td><td>정수 모델링</td></tr><tr><td>집합 정렬</td><td>타이브레이크 적용</td></tr><tr><td>정수 범위</td><td>64비트 부호 있음</td></tr><tr><td>빈 결과</td><td>null 아닌 배열</td></tr></tbody></table></div>
+<p>이 중에서 가장 눈에 띄는 것은 부동소수 금지입니다. 가중치나 비용은 전부 정수로 모델링하고, 정말 불가피한 경우에만 스펙이 배수를 지정해 정수로 반올림한 값을 내도록 합니다. 부동소수 덧셈은 어떤 순서로 더하느냐에 따라 마지막 몇 비트가 달라질 수 있고, 그 차이는 부동소수 표준을 다르게 구현한 언어 탓인지 알고리즘 자체의 오류인지 구별할 방법이 없습니다. 애초에 부동소수를 계약에서 빼버리면 이 구분 불가능성 자체가 사라집니다. 빈 결과를 <code>null</code>이 아니라 빈 배열 <code>[]</code>로 강제하는 규칙도 같은 결의 문제를 막습니다. 어떤 언어의 JSON 직렬화기는 빈 컬렉션을 <code>null</code>로 낼 때가 있고, 이걸 그대로 두면 답이 없는 경우와 직렬화기가 다른 경우를 코드 리뷰만으로는 구별하기 어려워집니다.</p>
+<h3 id="순서-자체가-요점이다">순서 자체가 요점이다</h3>
+<p>여기까지 정리한 규칙들은 전부 코드를 한 줄도 쓰기 전에 문서로만 존재합니다. 이 순서가 우연이 아니라 이 저장소의 핵심 주장입니다. 계약을 코드보다 나중에 쓰면, 이미 짜인 여섯 구현 중 하나를 기준으로 계약을 거꾸로 추론하게 됩니다. 그 기준이 된 구현이 타이브레이크를 잘못 잡았거나 계측 경계를 잘못 그었다면, 나머지 다섯은 그 오류에 맞춰 "교정"되고 테스트는 초록불로 통과합니다. <code>README.md</code>가 골든 파일 방식을 쓰지 않는 이유도 여기서 이어집니다. 기준 구현 하나를 정답으로 삼지 않고 여섯 출력을 서로 대조하는 이유는, 기준 구현 자체도 검사 대상이어야 하기 때문입니다.</p>
+<p><code>spec/CONTRACT.md</code>와 <code>spec/SCHEMAS.md</code>가 먼저 존재하고, 그 다음에야 <code>impl/go</code>, <code>impl/rust</code>, <code>impl/python</code> 같은 디렉터리가 채워지는 순서는 그래서 형식이 아니라 방법론입니다. 계약이 실행 형태와 계측 경계와 출력 표현을 미리 고정해 두면, 여섯 구현이 서로를 보지 않고 독립적으로 짜여도 같은 문제를 풀게 됩니다. 그리고 같은 문제를 풀었다는 전제가 있어야, 그 다음 장에서 다룰 232개 테스트 벡터와 정합성 게이트가 실제로 무언가를 검증하는 도구가 됩니다. 계약 없이 짠 여섯 구현을 나중에 대조하는 것은, 애초에 다른 시험을 본 답안지 여섯 장을 채점 기준 하나로 묶으려는 시도와 다르지 않습니다.</p></div></section>
+<nav class="booknav" aria-label="장 이동"><a href="book-ch01.html">← 01 왜 여섯 벌인가</a><a href="book.html">차례</a><a href="book-ch03.html">03 골든 파일을 쓰지 않는 이유 →</a></nav>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

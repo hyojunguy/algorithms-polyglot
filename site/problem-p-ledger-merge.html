@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -80,7 +80,527 @@
 <p>뜻은 아니다. 랭크 합치기와 충돌하는 순간 성능이 저하되거나, 더 나쁘게는 랭크 조건을 몰래 깨서 트리가 나빠지는 입력에서만 드러나는 버그가 생긴다.</p>
 <h3 id="이-문제에서-가져갈-일반-원칙">이 문제에서 가져갈 일반 원칙</h3>
 <p>집합값을 답으로 요구하는 문제에서는 알고리즘의 정확성과 출력의 정확성이 별개의 검증 대상이다. 알고리즘이 어떤 그룹들을 만들어야 하는지는 쉽게 합의되어도, 그 그룹들을 <strong>어떤 순서로, 그룹 안의 원소는 어떤 순서로</strong> 내놓을지는 스펙이 명시하지 않으면 구현마다 갈린다. 자료구조 내부의 우연한 순서(해시 순회, 트리의 물리적 루트)를 출력 순서로 그대로 흘려보내지 말고, 항상 출력 직전에 정렬 계약을 별도 단계로 적용하는 습관이 이런 문제군 전체에 적용된다.</p>
-<p>싱글턴 그룹(어떤 제보에도 등장하지 않은 별칭)도 같은 규칙을 받는다는 점도 놓치기 쉽다. 원소가 하나뿐인 그룹이라고 정렬을 건너뛰어도 되는 건 아니다 - 그 그룹의 유일한 원소가 곧 그 그룹의 대표이므로 그룹 간 정렬에는 그대로 참여한다. 특별 취급이 필요 없다는 사실 자체를 구현이 놓치는 경우가, 특별 취급이 필요한 경우보다 더 흔한 실수다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 유니온 파인드(서로소 집합) · 표준 정렬 출력 계약을 얹은 연결 요소 찾기.</p>
+<p>싱글턴 그룹(어떤 제보에도 등장하지 않은 별칭)도 같은 규칙을 받는다는 점도 놓치기 쉽다. 원소가 하나뿐인 그룹이라고 정렬을 건너뛰어도 되는 건 아니다 - 그 그룹의 유일한 원소가 곧 그 그룹의 대표이므로 그룹 간 정렬에는 그대로 참여한다. 특별 취급이 필요 없다는 사실 자체를 구현이 놓치는 경우가, 특별 취급이 필요한 경우보다 더 흔한 실수다.</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-ledger-merge-go" aria-controls="panel-p-ledger-merge-go" aria-selected="true">Go</button><button role="tab" id="tab-p-ledger-merge-c" aria-controls="panel-p-ledger-merge-c" aria-selected="false">C</button><button role="tab" id="tab-p-ledger-merge-cpp" aria-controls="panel-p-ledger-merge-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-ledger-merge-rust" aria-controls="panel-p-ledger-merge-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-ledger-merge-python" aria-controls="panel-p-ledger-merge-python" aria-selected="false">Python</button><button role="tab" id="tab-p-ledger-merge-java" aria-controls="panel-p-ledger-merge-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-ledger-merge-go" aria-labelledby="tab-p-ledger-merge-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_ledger_merge.go</code> &middot; prepareLedgerMerge, ledgerMergeSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_ledger_merge.go#L30">GitHub 원본</a></p><pre><code>func prepareLedgerMerge(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;aliases&quot;, &quot;links&quot;); err != nil {
+		return nil, err
+	}
+	var in ledgerMergeInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;aliases\&quot;:[string,...],\&quot;links\&quot;:[[int,int],...]}: %w&quot;, err)
+	}
+	n := len(in.Aliases)
+	links := make([][2]int, len(in.Links))
+	for i, l := range in.Links {
+		if len(l) != 2 {
+			return nil, fmt.Errorf(&quot;links %d: expected [a,b], got %v&quot;, i, l)
+		}
+		a, b := l[0], l[1]
+		if a &lt; 0 || a &gt;= int64(n) || b &lt; 0 || b &gt;= int64(n) {
+			return nil, fmt.Errorf(&quot;links %d: alias index out of range [0,%d)&quot;, i, n)
+		}
+		links[i] = [2]int{int(a), int(b)}
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		groups := ledgerMergeSolve(in.Aliases, links)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;groups&quot;: groups}
+	}, nil
+}
+
+func ledgerMergeSolve(aliases []string, links [][2]int) [][]string {
+	n := len(aliases)
+	uf := newUnionFind(n)
+	for _, l := range links {
+		uf.union(l[0], l[1])
+	}
+
+	byRoot := make(map[int][]int, n)
+	for i := 0; i &lt; n; i++ {
+		r := uf.find(i)
+		byRoot[r] = append(byRoot[r], i)
+	}
+
+	groups := make([][]string, 0, len(byRoot))
+	for _, idxs := range byRoot {
+		names := make([]string, len(idxs))
+		for k, idx := range idxs {
+			names[k] = aliases[idx]
+		}
+		sort.Strings(names)
+		groups = append(groups, names)
+	}
+	// Aliases are guaranteed unique (spec), so no two groups can share a
+	// smallest alias -- this comparator is a strict total order and
+	// sort.Slice&#x27;s lack of stability guarantee never matters here.
+	sort.Slice(groups, func(i, j int) bool { return groups[i][0] &lt; groups[j][0] })
+	return groups
+}</code></pre></div><div role="tabpanel" id="panel-p-ledger-merge-c" aria-labelledby="tab-p-ledger-merge-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; ledger_dupstr, ledger_parse, ledger_free_input, ledger_find, ledger_union, cmp_ledger_group, ledger_run, ledger_emit, ledger_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L248">GitHub 원본</a></p><pre><code>static char *ledger_dupstr(const char *s) {
+    size_t n = strlen(s) + 1;
+    char *r = xmalloc(n);
+    memcpy(r, s, n);
+    return r;
+}
+
+static void *ledger_parse(const JsonValue *input) {
+    const JsonValue *av = json_obj_get(input, &quot;aliases&quot;);
+    const JsonValue *lv = json_obj_get(input, &quot;links&quot;);
+    if (!json_is_array(av) || !json_is_array(lv)) { set_err(&quot;input.aliases (array) and input.links (array) required&quot;); return NULL; }
+    size_t n = json_arr_len(av);
+    if (n == 0) { set_err(&quot;input.aliases must be non-empty&quot;); return NULL; }
+    char **aliases = xmalloc(n * sizeof(char *));
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(av, i);
+        if (!json_is_string(e)) {
+            set_err(&quot;input.aliases[%zu] must be a string&quot;, i);
+            for (size_t k = 0; k &lt; i; k++) free(aliases[k]);
+            free(aliases);
+            return NULL;
+        }
+        aliases[i] = ledger_dupstr(json_str(e));
+    }
+
+    size_t m = json_arr_len(lv);
+    int64_t *link_a = m &gt; 0 ? xmalloc(m * sizeof(int64_t)) : NULL;
+    int64_t *link_b = m &gt; 0 ? xmalloc(m * sizeof(int64_t)) : NULL;
+    for (size_t i = 0; i &lt; m; i++) {
+        const JsonValue *e = json_arr_get(lv, i);
+        if (!json_is_array(e) || json_arr_len(e) != 2) {
+            set_err(&quot;input.links[%zu] must be [a,b]&quot;, i);
+            for (size_t k = 0; k &lt; n; k++) free(aliases[k]);
+            free(aliases); free(link_a); free(link_b);
+            return NULL;
+        }
+        int64_t a = json_int(json_arr_get(e, 0));
+        int64_t b = json_int(json_arr_get(e, 1));
+        if (a &lt; 0 || a &gt;= (int64_t)n || b &lt; 0 || b &gt;= (int64_t)n) {
+            set_err(&quot;input.links[%zu] index out of range&quot;, i);
+            for (size_t k = 0; k &lt; n; k++) free(aliases[k]);
+            free(aliases); free(link_a); free(link_b);
+            return NULL;
+        }
+        link_a[i] = a;
+        link_b[i] = b;
+    }
+
+    LedgerInput *in = xmalloc(sizeof(LedgerInput));
+    in-&gt;aliases = aliases;
+    in-&gt;n = n;
+    in-&gt;link_a = link_a;
+    in-&gt;link_b = link_b;
+    in-&gt;m = m;
+    return in;
+}
+
+static void ledger_free_input(void *p) {
+    LedgerInput *in = p;
+    for (size_t i = 0; i &lt; in-&gt;n; i++) free(in-&gt;aliases[i]);
+    free(in-&gt;aliases);
+    free(in-&gt;link_a);
+    free(in-&gt;link_b);
+    free(in);
+}
+
+static int64_t ledger_find(int64_t *parent, int64_t x) {
+    int64_t root = x;
+    while (parent[root] != root) root = parent[root];
+    while (parent[x] != root) {
+        int64_t next = parent[x];
+        parent[x] = root;
+        x = next;
+    }
+    return root;
+}
+
+static void ledger_union(int64_t *parent, int64_t *rank_, int64_t a, int64_t b) {
+    int64_t ra = ledger_find(parent, a);
+    int64_t rb = ledger_find(parent, b);
+    if (ra == rb) return;
+    if (rank_[ra] &lt; rank_[rb]) { int64_t t = ra; ra = rb; rb = t; }
+    parent[rb] = ra;
+    if (rank_[ra] == rank_[rb]) rank_[ra]++;
+}
+
+static int cmp_ledger_group(const void *pa, const void *pb) {
+    const LedgerGroup *a = pa, *b = pb;
+    return strcmp(a-&gt;strs[0], b-&gt;strs[0]);
+}
+
+static int64_t ledger_run(const void *vin, void **out) {
+    const LedgerInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+
+    int64_t *parent = xmalloc((size_t)n * sizeof(int64_t));
+    int64_t *rank_ = xcalloc((size_t)n, sizeof(int64_t));
+    for (int64_t i = 0; i &lt; n; i++) parent[i] = i;
+    for (size_t k = 0; k &lt; in-&gt;m; k++) ledger_union(parent, rank_, in-&gt;link_a[k], in-&gt;link_b[k]);
+
+    int64_t *root_of = xmalloc((size_t)n * sizeof(int64_t));
+    for (int64_t i = 0; i &lt; n; i++) root_of[i] = ledger_find(parent, i);
+
+    /* bucket[root] = list of member indices, root ranges over [0,n). */
+    I64Vec *buckets = xmalloc((size_t)n * sizeof(I64Vec));
+    for (int64_t i = 0; i &lt; n; i++) i64v_init(&amp;buckets[i]);
+    for (int64_t i = 0; i &lt; n; i++) i64v_push(&amp;buckets[root_of[i]], i);
+
+    size_t group_count = 0;
+    for (int64_t i = 0; i &lt; n; i++) if (buckets[i].len &gt; 0) group_count++;
+    LedgerGroup *groups = group_count &gt; 0 ? xmalloc(group_count * sizeof(LedgerGroup)) : NULL;
+    size_t gi = 0;
+    for (int64_t i = 0; i &lt; n; i++) {
+        if (buckets[i].len == 0) continue;
+        size_t len = buckets[i].len;
+        char **strs = xmalloc(len * sizeof(char *));
+        for (size_t k = 0; k &lt; len; k++) strs[k] = ledger_dupstr(in-&gt;aliases[buckets[i].data[k]]);
+        qsort(strs, len, sizeof(char *), cmp_cstr);
+        groups[gi].strs = strs;
+        groups[gi].len = len;
+        gi++;
+    }
+    for (int64_t i = 0; i &lt; n; i++) i64v_free(&amp;buckets[i]);
+    free(buckets);
+    free(root_of);
+    free(parent);
+    free(rank_);
+
+    if (group_count &gt; 1) qsort(groups, group_count, sizeof(LedgerGroup), cmp_ledger_group);
+
+    int64_t t1 = now_ns();
+    LedgerResult *r = xmalloc(sizeof(LedgerResult));
+    r-&gt;groups = groups;
+    r-&gt;n = group_count;
+    *out = r;
+    return t1 - t0;
+}
+
+static void ledger_emit(JsonWriter *w, const void *vr) {
+    const LedgerResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;groups&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;n; i++) {
+        jw_sep(w);
+        jw_arr_begin(w);
+        for (size_t k = 0; k &lt; r-&gt;groups[i].len; k++) { jw_sep(w); jw_str(w, r-&gt;groups[i].strs[k]); }
+        jw_arr_end(w);
+    }
+    jw_arr_end(w);
+    jw_obj_end(w);
+}
+
+static void ledger_free_result(void *vr) {
+    LedgerResult *r = vr;
+    for (size_t i = 0; i &lt; r-&gt;n; i++) {
+        for (size_t k = 0; k &lt; r-&gt;groups[i].len; k++) free(r-&gt;groups[i].strs[k]);
+        free(r-&gt;groups[i].strs);
+    }
+    free(r-&gt;groups);
+    free(r);
+}</code></pre></div><div role="tabpanel" id="panel-p-ledger-merge-cpp" aria-labelledby="tab-p-ledger-merge-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems2.cpp</code> &middot; countAndMergeSort, parseLedgerMergeInput, ledgerMergeBody, serializeLedgerMergeResult, run_ledger_merge &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems2.cpp#L39">GitHub 원본</a></p><pre><code>void countAndMergeSort(std::vector&lt;Int&gt;&amp; a, std::vector&lt;Int&gt;&amp; buf, std::size_t lo, std::size_t hi,
+                        Int&amp; pairs) {
+    if (hi - lo &lt;= 1) return;
+    const std::size_t mid = lo + (hi - lo) / 2;
+    countAndMergeSort(a, buf, lo, mid, pairs);
+    countAndMergeSort(a, buf, mid, hi, pairs);
+
+    // Two-pointer cross count: as i advances through the sorted left half,
+    // the threshold 2*a[j] needed on the right is fixed per i, and since
+    // a[lo..mid) is non-decreasing, the count of right elements satisfying
+    // a[i] &gt;= 2*a[j] is non-increasing as i grows -- so j only moves
+    // forward, giving O(mid-lo + hi-mid) total for this step.
+    std::size_t j = mid;
+    for (std::size_t i = lo; i &lt; mid; ++i) {
+        while (j &lt; hi &amp;&amp; a[i] &gt;= 2 * a[j]) ++j;
+        pairs += static_cast&lt;Int&gt;(j - mid);
+    }
+
+    std::size_t i = lo;
+    std::size_t k = mid;
+    std::size_t out = lo;
+    while (i &lt; mid &amp;&amp; k &lt; hi) {
+        if (a[i] &lt;= a[k]) {
+            buf[out++] = a[i++];
+        } else {
+            buf[out++] = a[k++];
+        }
+    }
+    while (i &lt; mid) buf[out++] = a[i++];
+    while (k &lt; hi) buf[out++] = a[k++];
+    for (std::size_t p = lo; p &lt; hi; ++p) a[p] = buf[p];
+}
+
+LedgerMergeInput parseLedgerMergeInput(const json::Value&amp; input) {
+    LedgerMergeInput in;
+    in.aliases = parseStringArray(input.at(&quot;aliases&quot;));
+    for (const auto&amp; entry : input.at(&quot;links&quot;).items()) {
+        const auto&amp; pair = entry.items();
+        if (pair.size() != 2) throw json::SchemaError(&quot;ledger-merge link must be [a, b]&quot;);
+        in.links.emplace_back(pair[0].asInt(), pair[1].asInt());
+    }
+    return in;
+}
+
+LedgerMergeResult ledgerMergeBody(const LedgerMergeInput&amp; in) {
+    const std::size_t n = in.aliases.size();
+    UnionFind uf(n);
+    for (const auto&amp; [a, b] : in.links) {
+        uf.unite(static_cast&lt;std::size_t&gt;(a), static_cast&lt;std::size_t&gt;(b));
+    }
+
+    std::vector&lt;std::vector&lt;std::size_t&gt;&gt; byRoot(n);
+    for (std::size_t i = 0; i &lt; n; ++i) {
+        byRoot[uf.find(i)].push_back(i);
+    }
+
+    LedgerMergeResult r;
+    for (std::size_t root = 0; root &lt; n; ++root) {
+        if (byRoot[root].empty()) continue;
+        std::vector&lt;std::string&gt; group;
+        group.reserve(byRoot[root].size());
+        for (const std::size_t idx : byRoot[root]) group.push_back(in.aliases[idx]);
+        std::sort(group.begin(), group.end());
+        r.groups.push_back(std::move(group));
+    }
+    std::sort(r.groups.begin(), r.groups.end(),
+              [](const std::vector&lt;std::string&gt;&amp; a, const std::vector&lt;std::string&gt;&amp; b) {
+                  return a.front() &lt; b.front();
+              });
+    return r;
+}
+
+json::Value serializeLedgerMergeResult(const LedgerMergeResult&amp; r) {
+    json::Value out = json::Value::object();
+    json::Value groups = json::Value::array();
+    for (const auto&amp; group : r.groups) {
+        json::Value g = json::Value::array();
+        for (const auto&amp; alias : group) g.push(json::Value::string(alias));
+        groups.push(std::move(g));
+    }
+    out.set(&quot;groups&quot;, std::move(groups));
+    return out;
+}
+
+json::Value run_ledger_merge(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;LedgerMergeInput, LedgerMergeResult&gt;(
+        input, repeat, warmup, ns, parseLedgerMergeInput, ledgerMergeBody, serializeLedgerMergeResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-ledger-merge-rust" aria-labelledby="tab-p-ledger-merge-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/ledger_merge.rs</code> &middot; ledger_merge &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/ledger_merge.rs#L63">GitHub 원본</a></p><pre><code>pub fn ledger_merge(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let aliases = str_array(get(input, &quot;aliases&quot;)?)?;
+    let links = parse_links(get(input, &quot;links&quot;)?)?;
+
+    let (groups, ns) = time_repeats(warmup, repeat, || {
+        let n = aliases.len();
+        let mut dsu = Dsu::new(n);
+        for &amp;(a, b) in &amp;links {
+            dsu.union(a, b);
+        }
+
+        let mut by_root: Vec&lt;Vec&lt;String&gt;&gt; = vec![Vec::new(); n];
+        for (i, alias) in aliases.iter().enumerate() {
+            let root = dsu.find(i);
+            by_root[root].push(alias.clone());
+        }
+
+        let mut groups: Vec&lt;Vec&lt;String&gt;&gt; = by_root.into_iter().filter(|g| !g.is_empty()).collect();
+        for g in &amp;mut groups {
+            // plain byte-order sort — never locale-aware collation
+            g.sort_unstable();
+        }
+        groups.sort_unstable_by(|a, b| a[0].cmp(&amp;b[0]));
+        groups
+    });
+
+    let mut out = Out::new();
+    out.insert(
+        &quot;groups&quot;.into(),
+        Value::Array(
+            groups
+                .into_iter()
+                .map(|g| Value::Array(g.into_iter().map(Value::String).collect()))
+                .collect(),
+        ),
+    );
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-ledger-merge-python" aria-labelledby="tab-p-ledger-merge-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; _merge_ascending, p_ledger_merge, _ledger_merge &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L70">GitHub 원본</a></p><pre><code>def _merge_ascending(src: list[int], dst: list[int], start: int, mid: int, end: int) -&gt; None:
+    i, j, k = start, mid, start
+    while i &lt; mid and j &lt; end:
+        if src[i] &lt;= src[j]:
+            dst[k] = src[i]
+            i += 1
+        else:
+            dst[k] = src[j]
+            j += 1
+        k += 1
+    while i &lt; mid:
+        dst[k] = src[i]
+        i += 1
+        k += 1
+    while j &lt; end:
+        dst[k] = src[j]
+        j += 1
+        k += 1
+
+
+# ---------------------------------------------------------------------------
+# p-kiln-schedule — interval greedy with a per-transition cooldown
+# ---------------------------------------------------------------------------
+
+def p_ledger_merge(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    raw_aliases = as_list(d.get(&quot;aliases&quot;), &quot;input.aliases must be a list&quot;)
+    aliases = [as_str(a, &quot;each alias must be a string&quot;) for a in raw_aliases]
+    require(len(set(aliases)) == len(aliases), &quot;aliases must be unique&quot;)
+    raw_links = as_list(d.get(&quot;links&quot;), &quot;input.links must be a list&quot;)
+    links: list[tuple[int, int]] = []
+    for item in raw_links:
+        pair = as_list(item, &quot;each link must be [a, b]&quot;)
+        require(len(pair) == 2, &quot;each link must have exactly 2 elements&quot;)
+        a = as_int(pair[0], &quot;link.a must be an int&quot;)
+        b = as_int(pair[1], &quot;link.b must be an int&quot;)
+        require(0 &lt;= a &lt; len(aliases) and 0 &lt;= b &lt; len(aliases), &quot;link index out of range&quot;)
+        links.append((a, b))
+    return {&quot;groups&quot;: _ledger_merge(aliases, links)}
+
+def _ledger_merge(aliases: list[str], links: list[tuple[int, int]]) -&gt; list[list[str]]:
+    n = len(aliases)
+    parent = list(range(n))
+    rank = [0] * n
+
+    def find(x: int) -&gt; int:
+        # Iterative with path halving: a 50000-long chain of links (0-1, 1-2, ...)
+        # would blow the recursion stack (problem.md&#x27;s named trap) if this were
+        # written recursively without an accompanying rank/size union.
+        root = x
+        while parent[root] != root:
+            root = parent[root]
+        while parent[x] != root:
+            parent[x], x = root, parent[x]
+        return root
+
+    def union(a: int, b: int) -&gt; None:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return
+        if rank[ra] &lt; rank[rb]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        if rank[ra] == rank[rb]:
+            rank[ra] += 1
+
+    for a, b in links:
+        union(a, b)
+
+    groups_by_root: dict[int, list[str]] = {}
+    for i in range(n):
+        groups_by_root.setdefault(find(i), []).append(aliases[i])
+
+    groups = list(groups_by_root.values())
+    for members in groups:
+        members.sort()
+    # Output order is a presentation concern, not something the union-find
+    # structure should dictate (problem.md: &quot;대표는 알고리즘이 정하게 두고, 출력
+    # 단계에서 정렬하라&quot;) — sort groups by their own smallest alias afterward.
+    groups.sort(key=lambda g: g[0])
+    return groups</code></pre></div><div role="tabpanel" id="panel-p-ledger-merge-java" aria-labelledby="tab-p-ledger-merge-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; mergeCountDecay, prepareLedgerMerge, computeLedgerMerge &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L132">GitHub 원본</a></p><pre><code>    private static void mergeCountDecay(long[] arr, int lo, int hi, long[] buf, long[] countHolder) {
+        if (hi - lo &lt;= 1) {
+            return;
+        }
+        int mid = lo + (hi - lo) / 2;
+        mergeCountDecay(arr, lo, mid, buf, countHolder);
+        mergeCountDecay(arr, mid, hi, buf, countHolder);
+
+        // arr[lo,mid) and arr[mid,hi) are each sorted ascending at this
+        // point. threshold(b) = 2*arr[b] is non-decreasing as b increases,
+        // so the cutoff j (first left index satisfying arr[j] &gt;= threshold)
+        // only moves forward across the whole right-side scan.
+        int j = lo;
+        for (int b = mid; b &lt; hi; b++) {
+            long threshold = 2L * arr[b];
+            while (j &lt; mid &amp;&amp; arr[j] &lt; threshold) {
+                j++;
+            }
+            countHolder[0] += (mid - j);
+        }
+
+        int a = lo;
+        int b = mid;
+        int k = lo;
+        while (a &lt; mid &amp;&amp; b &lt; hi) {
+            buf[k++] = (arr[a] &lt;= arr[b]) ? arr[a++] : arr[b++];
+        }
+        while (a &lt; mid) {
+            buf[k++] = arr[a++];
+        }
+        while (b &lt; hi) {
+            buf[k++] = arr[b++];
+        }
+        System.arraycopy(buf, lo, arr, lo, hi - lo);
+    }
+
+    static Prepared prepareLedgerMerge(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        List&lt;Object&gt; aliasesJson = Json.asArray(Json.get(in, &quot;aliases&quot;));
+        int n = aliasesJson.size();
+        String[] aliases = new String[n];
+        for (int i = 0; i &lt; n; i++) {
+            aliases[i] = Json.asString(aliasesJson.get(i));
+        }
+        List&lt;Object&gt; linksJson = Json.asArray(Json.get(in, &quot;links&quot;));
+        int m = linksJson.size();
+        int[] linkA = new int[m];
+        int[] linkB = new int[m];
+        for (int i = 0; i &lt; m; i++) {
+            List&lt;Object&gt; pair = Json.asArray(linksJson.get(i));
+            linkA[i] = Json.asInt(pair.get(0));
+            linkB[i] = Json.asInt(pair.get(1));
+        }
+        Supplier&lt;Object&gt; body = () -&gt; computeLedgerMerge(aliases, linkA, linkB);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            String[][] groups = (String[][]) r;
+            List&lt;Object&gt; groupsJson = new ArrayList&lt;&gt;(groups.length);
+            for (String[] group : groups) {
+                List&lt;Object&gt; g = new ArrayList&lt;&gt;(group.length);
+                for (String alias : group) {
+                    g.add(alias);
+                }
+                groupsJson.add(g);
+            }
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;groups&quot;, groupsJson);
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static String[][] computeLedgerMerge(String[] aliases, int[] linkA, int[] linkB) {
+        int n = aliases.length;
+        int[] parent = new int[n];
+        int[] rank = new int[n];
+        for (int i = 0; i &lt; n; i++) {
+            parent[i] = i;
+        }
+        for (int i = 0; i &lt; linkA.length; i++) {
+            unionFind(parent, rank, linkA[i], linkB[i]);
+        }
+
+        Map&lt;Integer, List&lt;String&gt;&gt; byRoot = new HashMap&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) {
+            int root = findRoot(parent, i);
+            byRoot.computeIfAbsent(root, k -&gt; new ArrayList&lt;&gt;()).add(aliases[i]);
+        }
+
+        List&lt;List&lt;String&gt;&gt; groups = new ArrayList&lt;&gt;(byRoot.values());
+        for (List&lt;String&gt; g : groups) {
+            g.sort(null);
+        }
+        groups.sort((x, y) -&gt; x.get(0).compareTo(y.get(0)));
+
+        String[][] result = new String[groups.size()][];
+        for (int i = 0; i &lt; groups.size(); i++) {
+            result[i] = groups.get(i).toArray(new String[0]);
+        }
+        return result;
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 유니온 파인드(서로소 집합) · 표준 정렬 출력 계약을 얹은 연결 요소 찾기.</p>
 <p>교재 어디에나 있는 "제보 쌍을 union하고 같은 집합인지 find로 묻는다"는 뼈대 자체는 새로 만든 것이 아니다. 이 문제가 재출제로서 성립하는 근거는 뼈대가 아니라 그 위에 얹은 세 가지다.</p>
 <p><strong>(a) 배경이 새롭다.</strong> 계정 병합·엔티티 해소·중복 인물 식별처럼 흔한 프레이밍 대신, 원장에 같은 사람이 여러 표기(별칭)로 등장하고 그 표기 간 동일성이 제보 형태로 들어오는 설정을 썼다. 표면적인 이야기일 뿐이지만, 이 이야기가 자연스럽게 "표기 문자열을 어떻게 나열할까"라는 질문으로 이어진다는 점에서 다음 항목과 맞물린다.</p>
 <p><strong>(b) 추가된 제약이 풀이의 모양을 바꾼다.</strong> 여기서는 알고리즘이 아니라 출력 계약이 그 제약이다. "그룹을 찾아라"만 물었다면 유니온 파인드를 쓰든 BFS/DFS로 연결 요소를 찾든 결과가 어차피 집합이라 순서 문제가 드러나지 않았을 것이다. 이 문제는 거기에 두 겹 정렬(그룹 내부는 사전순, 그룹 간은 대표 기준 사전순)을 강제해서, 알고리즘 선택과 무관하게 <strong>출력 직전에 별도의 정렬 단계</strong>를 요구하도록 풀이의 모양을 바꿔놓았다. 순서를 스펙이 명시하지 않았다면 여섯 개의 서로 다른 "정답"이 나왔을 자리다.</p>

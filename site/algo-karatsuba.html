@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카라추바 곱셈 — algorithms-polyglot</title>
+<meta name="description" content="카라추바 곱셈(karatsuba) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="카라추바 곱셈 — algorithms-polyglot">
+<meta property="og:description" content="카라추바 곱셈(karatsuba) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Recursion &middot; <code>karatsuba</code></p>
+  <h1>카라추바 곱셈</h1>
+  <p class="lede"><code>O(n^1.585)</code> <span class="tag low">LOW</span>
+   &middot; Multiply Strings(LC43)는 grade-school multiplication으로도 풀리며 karatsuba를 요구하지 않음. Karatsuba 자체를 화이트보드에 구현하라는 요청은 Quora 등에서 &quot;Google 인터뷰에도 굳이 몰라도 된다&quot;는 반응이 중론 — 존재는 하나 직접 출제는 드묾.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>두 개의 큰 정수를 곱하는 문제를 다룹니다. 입력은 자릿수가 매우 많은 두 정수이고 출력은 그 곱입니다. 일반적인 손 계산 방식의 곱셈은 자릿수 n에 대해 O(n^2)이 걸리는데, 카라추바 곱셈은 이보다 점근적으로 빠른 방식으로 같은 결과를 얻습니다. 임의 정밀도 정수 연산 라이브러리나 암호학에서 다루는 매우 큰 수의 곱셈에 실질적인 이득을 줍니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>카라추바 곱셈은 두 수를 각각 절반 자릿수로 나누는 분할 정복 아이디어에서 출발합니다. 자릿수 n인 두 수 x, y를 각각 상위 절반과 하위 절반으로 나누어 x = a·B + b, y = c·B + d 형태로 표현합니다(B는 절반 자릿수에 해당하는 자릿값). 순진하게 곱하면 a·c, a·d, b·c, b·d 네 번의 곱셈이 필요하지만, 카라추바는 (a+b)(c+d)라는 하나의 추가 곱셈을 이용해 a·d + b·c 항을 세 번의 곱셈만으로 구해내는 대수적 트릭을 씁니다.</p>
+<p>구체적으로는 ac, bd, 그리고 (a+b)(c+d)를 각각 재귀적으로 구한 뒤, (a+b)(c+d) - ac - bd 라는 식으로 교차항의 합을 얻습니다. 이렇게 하면 절반 크기의 곱셈이 네 번이 아니라 세 번만 필요해집니다. 최종 결과는 ac·B^2 + (교차항)·B + bd 형태로 자릿수 시프트와 덧셈만으로 조립됩니다. 재귀는 자릿수가 충분히 작아지면(보통 한두 자리 정도) 종료 조건으로 일반 곱셈을 사용해 재귀 오버헤드를 줄입니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>재귀 관계식은 T(n) = 3T(n/2) + O(n)으로 세워집니다. 절반 크기의 곱셈을 세 번 수행하고, 그 결과를 시프트하고 더하는 데 선형 시간이 든다는 뜻입니다. 마스터 정리를 적용하면 log_2(3)이 약 1.585이므로 전체 복잡도는 O(n^1.585)이 됩니다. 이는 순진한 O(n^2) 곱셈보다 점근적으로 확실히 빠르지만, 상수 인자와 재귀 오버헤드 때문에 자릿수가 충분히 크지 않으면 실제로는 더 느릴 수 있습니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>두 수의 자릿수가 다를 때 짧은 쪽을 0으로 패딩하지 않으면 분할 지점 계산이 어긋나 잘못된 결과가 나옵니다.</li><li>교차항 (a+b)(c+d) - ac - bd는 대수적으로 항상 0 이상(ad+bc와 같은 값)이지만, 고정 폭 정수에서는 중간 곱 (a+b)(c+d) 자체가 오버플로할 수 있으므로 충분히 넓은 정수형이나 큰 수 연산이 필요합니다. 뺄셈형 변형인 (a-b)(c-d)를 쓰는 구현이라면 그때는 실제로 음수가 나오므로 부호 처리가 필요합니다.</li><li>a+b나 c+d가 절반 자릿수보다 한 자리 더 많아질 수 있다는 점을 놓치면 재귀 호출의 입력 크기 가정이 깨집니다.</li><li>재귀 종료 조건의 임계값을 너무 작게 잡으면 함수 호출 오버헤드가 커져 순진한 곱셈보다 오히려 느려지므로, 실전에서는 일정 자릿수 이하에서 일반 곱셈으로 전환하는 하이브리드 방식이 필요합니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-karatsuba-go" aria-controls="panel-karatsuba-go" aria-selected="true">Go</button><button role="tab" id="tab-karatsuba-c" aria-controls="panel-karatsuba-c" aria-selected="false">C</button><button role="tab" id="tab-karatsuba-cpp" aria-controls="panel-karatsuba-cpp" aria-selected="false">C++</button><button role="tab" id="tab-karatsuba-rust" aria-controls="panel-karatsuba-rust" aria-selected="false">Rust</button><button role="tab" id="tab-karatsuba-python" aria-controls="panel-karatsuba-python" aria-selected="false">Python</button><button role="tab" id="tab-karatsuba-java" aria-controls="panel-karatsuba-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-karatsuba-go" aria-labelledby="tab-karatsuba-go" tabindex="0"><p class="meta codesrc"><code>impl/go/arithmetic.go</code> &middot; prepareKaratsuba, karatsubaMultiply &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/arithmetic.go#L23">GitHub 원본</a></p><pre><code>func prepareKaratsuba(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;x&quot;, &quot;y&quot;); err != nil {
+		return nil, err
+	}
+	var in karatsubaInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;x\&quot;:string,\&quot;y\&quot;:string}: %w&quot;, err)
+	}
+	if err := validateDigitString(in.X); err != nil {
+		return nil, fmt.Errorf(&quot;x: %w&quot;, err)
+	}
+	if err := validateDigitString(in.Y); err != nil {
+		return nil, fmt.Errorf(&quot;y: %w&quot;, err)
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		x := digitsFromString(in.X)
+		y := digitsFromString(in.Y)
+		product := karatsubaMultiply(x, y)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;product&quot;: digitsToString(product)}
+	}, nil
+}
+
+func karatsubaMultiply(x, y []int8) []int8 {
+	if len(x) == 0 || len(y) == 0 {
+		return nil
+	}
+	n := maxInt(len(x), len(y))
+	if n &lt;= karatsubaSchoolbookThreshold {
+		return schoolbookMultiply(x, y)
+	}
+	half := n / 2
+	xlo, xhi := splitDigits(x, half)
+	ylo, yhi := splitDigits(y, half)
+
+	z0 := karatsubaMultiply(xlo, ylo)
+	z2 := karatsubaMultiply(xhi, yhi)
+	sumX := addDigits(xlo, xhi)
+	sumY := addDigits(ylo, yhi)
+	z1 := karatsubaMultiply(sumX, sumY)
+	z1 = subDigits(z1, z0)
+	z1 = subDigits(z1, z2)
+
+	result := addDigits(shiftDigits(z2, 2*half), shiftDigits(z1, half))
+	result = addDigits(result, z0)
+	return result
+}</code></pre></div><div role="tabpanel" id="panel-karatsuba-c" aria-labelledby="tab-karatsuba-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/arithmetic.c</code> &middot; bn_karatsuba, karatsuba_parse, karatsuba_free_input, karatsuba_run, karatsuba_emit, karatsuba_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/arithmetic.c#L122">GitHub 원본</a></p><pre><code>static BigNum bn_karatsuba(const BigNum *a, const BigNum *b) {
+    if (a-&gt;len &lt; KARATSUBA_CUTOFF || b-&gt;len &lt; KARATSUBA_CUTOFF) return bn_mul_schoolbook(a, b);
+
+    size_t m = (a-&gt;len &gt; b-&gt;len ? a-&gt;len : b-&gt;len) / 2;
+    BigNum a_lo, a_hi, b_lo, b_hi;
+    bn_split(a, m, &amp;a_lo, &amp;a_hi);
+    bn_split(b, m, &amp;b_lo, &amp;b_hi);
+
+    BigNum z0 = bn_karatsuba(&amp;a_lo, &amp;b_lo);
+    BigNum z2 = bn_karatsuba(&amp;a_hi, &amp;b_hi);
+    BigNum sa = bn_add(&amp;a_lo, &amp;a_hi);
+    BigNum sb = bn_add(&amp;b_lo, &amp;b_hi);
+    BigNum s = bn_karatsuba(&amp;sa, &amp;sb);
+    BigNum z0z2 = bn_add(&amp;z0, &amp;z2);
+    /* z1 = xlow*yhigh + xhigh*ylow = s - z0 - z2, algebraically &gt;= 0. */
+    BigNum z1 = bn_sub(&amp;s, &amp;z0z2);
+
+    BigNum z2_shifted = bn_shift(&amp;z2, 2 * m);
+    BigNum z1_shifted = bn_shift(&amp;z1, m);
+    BigNum t = bn_add(&amp;z2_shifted, &amp;z1_shifted);
+    BigNum r = bn_add(&amp;t, &amp;z0);
+
+    bn_free(&amp;a_lo); bn_free(&amp;a_hi); bn_free(&amp;b_lo); bn_free(&amp;b_hi);
+    bn_free(&amp;z0); bn_free(&amp;z2); bn_free(&amp;sa); bn_free(&amp;sb); bn_free(&amp;s);
+    bn_free(&amp;z0z2); bn_free(&amp;z1); bn_free(&amp;z2_shifted); bn_free(&amp;z1_shifted); bn_free(&amp;t);
+    return r;
+}
+
+static void *karatsuba_parse(const JsonValue *input) {
+    const JsonValue *x_v = json_obj_get(input, &quot;x&quot;);
+    const JsonValue *y_v = json_obj_get(input, &quot;y&quot;);
+    if (!json_is_string(x_v) || !json_is_string(y_v)) { set_err(&quot;input.x and input.y must be decimal strings&quot;); return NULL; }
+    const char *xs = json_str(x_v), *ys = json_str(y_v);
+    if (xs[0] == &#x27;\0&#x27; || ys[0] == &#x27;\0&#x27;) { set_err(&quot;input.x/input.y must not be empty&quot;); return NULL; }
+    for (const char *p = xs; *p; p++) if (*p &lt; &#x27;0&#x27; || *p &gt; &#x27;9&#x27;) { set_err(&quot;input.x must be unsigned decimal digits&quot;); return NULL; }
+    for (const char *p = ys; *p; p++) if (*p &lt; &#x27;0&#x27; || *p &gt; &#x27;9&#x27;) { set_err(&quot;input.y must be unsigned decimal digits&quot;); return NULL; }
+    KaratsubaInput *in = xmalloc(sizeof(KaratsubaInput));
+    in-&gt;x = xmalloc(strlen(xs) + 1); strcpy(in-&gt;x, xs);
+    in-&gt;y = xmalloc(strlen(ys) + 1); strcpy(in-&gt;y, ys);
+    return in;
+}
+
+static void karatsuba_free_input(void *p) {
+    KaratsubaInput *in = p;
+    free(in-&gt;x); free(in-&gt;y); free(in);
+}
+
+static int64_t karatsuba_run(const void *vin, void **out) {
+    const KaratsubaInput *in = vin;
+    int64_t t0 = now_ns();
+    BigNum x = bn_from_str(in-&gt;x);
+    BigNum y = bn_from_str(in-&gt;y);
+    BigNum product = bn_karatsuba(&amp;x, &amp;y);
+    bn_free(&amp;x);
+    bn_free(&amp;y);
+    int64_t t1 = now_ns();
+    KaratsubaResult *r = xmalloc(sizeof(KaratsubaResult));
+    r-&gt;product = product;
+    *out = r;
+    return t1 - t0;
+}
+
+static void karatsuba_emit(JsonWriter *w, const void *vr) {
+    const KaratsubaResult *r = vr;
+    char *s = bn_to_str(&amp;r-&gt;product);
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;product&quot;); jw_str(w, s);
+    jw_obj_end(w);
+    free(s);
+}
+
+static void karatsuba_free_result(void *vr) {
+    KaratsubaResult *r = vr;
+    bn_free(&amp;r-&gt;product);
+    free(r);
+}</code></pre></div><div role="tabpanel" id="panel-karatsuba-cpp" aria-labelledby="tab-karatsuba-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/arithmetic.cpp</code> &middot; karatsubaMultiply, parseKaratsubaInput, karatsubaBody, serializeKaratsubaResult, run_karatsuba &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/arithmetic.cpp#L97">GitHub 원본</a></p><pre><code>Digits karatsubaMultiply(const Digits&amp; x, const Digits&amp; y) {
+    if (x.size() &lt;= kKaratsubaThreshold || y.size() &lt;= kKaratsubaThreshold) {
+        return schoolbookMultiply(x, y);
+    }
+    const std::size_t m = std::min(x.size(), y.size()) / 2;
+
+    Digits xLow(x.begin(), x.begin() + static_cast&lt;std::ptrdiff_t&gt;(m));
+    Digits xHigh(x.begin() + static_cast&lt;std::ptrdiff_t&gt;(m), x.end());
+    Digits yLow(y.begin(), y.begin() + static_cast&lt;std::ptrdiff_t&gt;(m));
+    Digits yHigh(y.begin() + static_cast&lt;std::ptrdiff_t&gt;(m), y.end());
+    xLow = trim(xLow);
+    xHigh = trim(xHigh);
+    yLow = trim(yLow);
+    yHigh = trim(yHigh);
+
+    const Digits z0 = karatsubaMultiply(xLow, yLow);
+    const Digits z2 = karatsubaMultiply(xHigh, yHigh);
+    const Digits xSum = addDigits(xLow, xHigh);
+    const Digits ySum = addDigits(yLow, yHigh);
+    const Digits crossSum = karatsubaMultiply(xSum, ySum);
+    const Digits z1 = subDigits(subDigits(crossSum, z2), z0);
+
+    return addDigits(addDigits(shiftDigits(z2, 2 * m), shiftDigits(z1, m)), z0);
+}
+
+KaratsubaInput parseKaratsubaInput(const json::Value&amp; input) {
+    KaratsubaInput in;
+    in.x = input.at(&quot;x&quot;).asString();
+    in.y = input.at(&quot;y&quot;).asString();
+    return in;
+}
+
+KaratsubaResult karatsubaBody(const KaratsubaInput&amp; in) {
+    const Digits x = digitsFromString(in.x);
+    const Digits y = digitsFromString(in.y);
+    KaratsubaResult r;
+    r.product = karatsubaMultiply(x, y);
+    return r;
+}
+
+json::Value serializeKaratsubaResult(const KaratsubaResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;product&quot;, json::Value::string(digitsToString(r.product)));
+    return out;
+}
+
+json::Value run_karatsuba(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;KaratsubaInput, KaratsubaResult&gt;(input, repeat, warmup, ns, parseKaratsubaInput,
+                                                      karatsubaBody, serializeKaratsubaResult);
+}</code></pre></div><div role="tabpanel" id="panel-karatsuba-rust" aria-labelledby="tab-karatsuba-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/arithmetic.rs</code> &middot; karatsuba_mul, karatsuba &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/arithmetic.rs#L64">GitHub 원본</a></p><pre><code>fn karatsuba_mul(a: &amp;[i64], b: &amp;[i64]) -&gt; Vec&lt;i64&gt; {
+    let n = a.len().max(b.len());
+    if n &lt;= NAIVE_CUTOFF {
+        return naive_mul(a, b);
+    }
+    let m = n.div_ceil(2);
+    let a0 = &amp;a[..a.len().min(m)];
+    let a1 = if a.len() &gt; m { &amp;a[m..] } else { &amp;[] };
+    let b0 = &amp;b[..b.len().min(m)];
+    let b1 = if b.len() &gt; m { &amp;b[m..] } else { &amp;[] };
+
+    let z0 = karatsuba_mul(a0, b0);
+    let z2 = karatsuba_mul(a1, b1);
+    let a_sum = add_vec(a0, a1);
+    let b_sum = add_vec(b0, b1);
+    let z1_raw = karatsuba_mul(&amp;a_sum, &amp;b_sum);
+    let z1 = sub_vec(&amp;sub_vec(&amp;z1_raw, &amp;z0), &amp;z2);
+
+    let mut result = z0;
+    add_shifted(&amp;mut result, &amp;z1, m);
+    add_shifted(&amp;mut result, &amp;z2, 2 * m);
+    result
+}
+
+pub fn karatsuba(
+    input: &amp;Value,
+    warmup: usize,
+    repeat: usize,
+) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let x_str = crate::common::as_str(get(input, &quot;x&quot;)?)?.to_string();
+    let y_str = crate::common::as_str(get(input, &quot;y&quot;)?)?.to_string();
+
+    let (product_digits, ns) = time_repeats(warmup, repeat, || {
+        let xd = parse_digits(&amp;x_str);
+        let yd = parse_digits(&amp;y_str);
+        let mut prod = karatsuba_mul(&amp;xd, &amp;yd);
+        normalize(&amp;mut prod);
+        prod
+    });
+
+    let s = digits_to_string(product_digits);
+    let mut out = Out::new();
+    out.insert(&quot;product&quot;.into(), Value::String(s));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-karatsuba-python" aria-labelledby="tab-karatsuba-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/arithmetic.py</code> &middot; _karatsuba_mul, karatsuba, _run_karatsuba &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/arithmetic.py#L85">GitHub 원본</a></p><pre><code>def _karatsuba_mul(a: list[int], b: list[int]) -&gt; list[int]:
+    if len(a) &lt;= _SCHOOLBOOK_THRESHOLD or len(b) &lt;= _SCHOOLBOOK_THRESHOLD:
+        return _schoolbook_mul(a, b)
+    m = max(len(a), len(b)) // 2
+    a0, a1 = a[:m], a[m:]
+    b0, b1 = b[:m], b[m:]
+    z0 = _karatsuba_mul(a0, b0)
+    z2 = _karatsuba_mul(a1, b1)
+    z1 = _karatsuba_mul(_add(a0, a1), _add(b0, b1))
+    z1 = _sub(_sub(z1, z0), z2)
+    return _add(_add(_shift(z2, 2 * m), _shift(z1, m)), z0)
+
+def karatsuba(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    x_raw = as_str(d.get(&quot;x&quot;), &quot;input.x must be a string&quot;)
+    y_raw = as_str(d.get(&quot;y&quot;), &quot;input.y must be a string&quot;)
+    # Timed region per spec: string -&gt; digit array through the product digit array,
+    # not including turning the product back into a string.
+    digits = _run_karatsuba(x_raw, y_raw)
+    product = &quot;&quot;.join(str(d) for d in reversed(digits))
+    return {&quot;product&quot;: product}
+
+def _run_karatsuba(x_raw: str, y_raw: str) -&gt; list[int]:
+    x = _parse_digits(x_raw)
+    y = _parse_digits(y_raw)
+    return _karatsuba_mul(x, y)</code></pre></div><div role="tabpanel" id="panel-karatsuba-java" aria-labelledby="tab-karatsuba-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Arithmetic.java</code> &middot; prepareKaratsuba &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Arithmetic.java#L18">GitHub 원본</a></p><pre><code>    static Prepared prepareKaratsuba(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        String xs = Json.asString(Json.get(in, &quot;x&quot;));
+        String ys = Json.asString(Json.get(in, &quot;y&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; {
+            long[] a = toDigitsLittleEndian(xs);
+            long[] b = toDigitsLittleEndian(ys);
+            long[] raw = multiply(a, b);
+            return carryNormalize(raw);
+        };
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;product&quot;, digitsToString((long[]) r));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>karatsuba/edge-zero</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;x&quot;: &quot;0&quot;,
+ &quot;y&quot;: &quot;0&quot;
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;product&quot;: &quot;0&quot;
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"x": "10진 문자열", "y": "10진 문자열"}</code> — 부호 없음, 선행 0 없음</li><li>output: <code>{"product": "10진 문자열"}</code></li><li>잰다: 문자열 → 자리수 배열 변환부터 결과 문자열 생성 직전까지</li><li>언어 내장 bignum 사용 금지(Python <code>int</code>, Java <code>BigInteger</code>). 직접 구현해야 비교가 성립한다.</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

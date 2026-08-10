@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -78,7 +78,203 @@ for j in range(n):
 <ul><li><strong>높이 0을 특별 취급하려는 유혹.</strong> <code>heights[i]</code>는 0 이상이라 값이 0인 탑도 등장하는데,</li></ul>
 <p>이 문제의 비교 로직에는 0을 특별히 다뤄야 할 이유가 전혀 없다. <code>edge-zeros</code> 벡터가 이를 확인하지만, 다른 언어로 옮기며 "높이가 0이면 애초에 그림자가 없다"는 식의 지문에 없는 가정을 끼워 넣으면 오답이 된다.</p>
 <h3 id="이-문제에서-가져갈-것">이 문제에서 가져갈 것</h3>
-<p>모노토닉 스택 계열 문제는 대개 두 가지 축에서 갈린다. 무엇을 스택에 쌓을지(값인가 인덱스인가), 그리고 언제 꺼낼지를 가르는 부등호에 등호를 포함할지 말지다. 이 문제는 후자에 초점을 맞춘 가장 순수한 형태이고, 그래서 오히려 위험하다. 로직의 큰 줄기가 다 맞아도 부호 하나가 틀리면 조용히 그럴듯한 오답을 낸다. 이런 문제일수록 "왜 그런지"를 설명하는 예제 하나보다, 등호가 실제로 답을 가르는 최소 입력(<code>[2, 2, 2]</code>류) 하나를 테스트에 박아 두는 것이 훨씬 효과적이다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 모노토닉 스택 / next-greater-element. 왼쪽에서 오른쪽으로 훑으며 아직 답을 못 찾은 원소들을 높이(또는 값) 기준 단조 순서로 스택에 유지하고, 그 순서가 깨지는 순간 꺼내면서 답을 확정하는 고전적인 선형 시간 처방이다. 히스토그램에서 가장 큰 직사각형을 찾거나, 며칠 뒤에야 기온이 오르는 날을 찾거나, 빗물이 고이는 양을 재는 문제들이 전부 같은 뼈대를 공유한다.</p>
+<p>모노토닉 스택 계열 문제는 대개 두 가지 축에서 갈린다. 무엇을 스택에 쌓을지(값인가 인덱스인가), 그리고 언제 꺼낼지를 가르는 부등호에 등호를 포함할지 말지다. 이 문제는 후자에 초점을 맞춘 가장 순수한 형태이고, 그래서 오히려 위험하다. 로직의 큰 줄기가 다 맞아도 부호 하나가 틀리면 조용히 그럴듯한 오답을 낸다. 이런 문제일수록 "왜 그런지"를 설명하는 예제 하나보다, 등호가 실제로 답을 가르는 최소 입력(<code>[2, 2, 2]</code>류) 하나를 테스트에 박아 두는 것이 훨씬 효과적이다.</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-tower-shadow-go" aria-controls="panel-p-tower-shadow-go" aria-selected="true">Go</button><button role="tab" id="tab-p-tower-shadow-c" aria-controls="panel-p-tower-shadow-c" aria-selected="false">C</button><button role="tab" id="tab-p-tower-shadow-cpp" aria-controls="panel-p-tower-shadow-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-tower-shadow-rust" aria-controls="panel-p-tower-shadow-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-tower-shadow-python" aria-controls="panel-p-tower-shadow-python" aria-selected="false">Python</button><button role="tab" id="tab-p-tower-shadow-java" aria-controls="panel-p-tower-shadow-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-tower-shadow-go" aria-labelledby="tab-p-tower-shadow-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_tower_shadow.go</code> &middot; prepareTowerShadow, towerShadowSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_tower_shadow.go#L21">GitHub 원본</a></p><pre><code>func prepareTowerShadow(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;heights&quot;); err != nil {
+		return nil, err
+	}
+	var in towerShadowInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;heights\&quot;:[int,...]}: %w&quot;, err)
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		blocked := towerShadowSolve(in.Heights)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;blocked&quot;: blocked}
+	}, nil
+}
+
+func towerShadowSolve(heights []int64) []int64 {
+	n := len(heights)
+	blocked := make([]int64, n)
+	stack := make([]int, 0, n)
+	for i := 0; i &lt; n; i++ {
+		for len(stack) &gt; 0 &amp;&amp; heights[stack[len(stack)-1]] &lt; heights[i] {
+			top := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			blocked[top] = int64(i - top)
+		}
+		stack = append(stack, i)
+	}
+	return blocked
+}</code></pre></div><div role="tabpanel" id="panel-p-tower-shadow-c" aria-labelledby="tab-p-tower-shadow-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; tower_parse, tower_free_input, tower_run, tower_emit, tower_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L22">GitHub 원본</a></p><pre><code>static void *tower_parse(const JsonValue *input) {
+    const JsonValue *hv = json_obj_get(input, &quot;heights&quot;);
+    if (!json_is_array(hv)) { set_err(&quot;input.heights must be an array of ints&quot;); return NULL; }
+    size_t n = json_arr_len(hv);
+    TowerInput *in = xmalloc(sizeof(TowerInput));
+    in-&gt;n = n;
+    in-&gt;heights = n &gt; 0 ? xmalloc(n * sizeof(int64_t)) : NULL;
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(hv, i);
+        if (!json_is_int(e)) { set_err(&quot;input.heights[%zu] must be an int&quot;, i); free(in-&gt;heights); free(in); return NULL; }
+        in-&gt;heights[i] = json_int(e);
+    }
+    return in;
+}
+
+static void tower_free_input(void *p) { TowerInput *in = p; free(in-&gt;heights); free(in); }
+
+static int64_t tower_run(const void *vin, void **out) {
+    const TowerInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+
+    int64_t *blocked = n &gt; 0 ? xcalloc((size_t)n, sizeof(int64_t)) : NULL;
+    int64_t *stack = n &gt; 0 ? xmalloc((size_t)n * sizeof(int64_t)) : NULL;
+    int64_t sp = 0;
+
+    for (int64_t j = 0; j &lt; n; j++) {
+        while (sp &gt; 0 &amp;&amp; in-&gt;heights[stack[sp - 1]] &lt; in-&gt;heights[j]) {
+            int64_t k = stack[--sp];
+            blocked[k] = j - k;
+        }
+        stack[sp++] = j;
+    }
+    /* Anything left on the stack has no strictly-taller tower to its
+     * right; blocked[] was xcalloc&#x27;d to 0, so those entries are already
+     * correct and need no further writes. */
+    free(stack);
+
+    int64_t t1 = now_ns();
+    TowerResult *r = xmalloc(sizeof(TowerResult));
+    r-&gt;blocked = blocked;
+    r-&gt;n = (size_t)n;
+    *out = r;
+    return t1 - t0;
+}
+
+static void tower_emit(JsonWriter *w, const void *vr) {
+    const TowerResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;blocked&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;n; i++) { jw_sep(w); jw_int(w, r-&gt;blocked[i]); }
+    jw_arr_end(w);
+    jw_obj_end(w);
+}
+
+static void tower_free_result(void *vr) { TowerResult *r = vr; free(r-&gt;blocked); free(r); }</code></pre></div><div role="tabpanel" id="panel-p-tower-shadow-cpp" aria-labelledby="tab-p-tower-shadow-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems.cpp</code> &middot; parseTowerShadowInput, towerShadowBody, serializeTowerShadowResult, run_tower_shadow &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems.cpp#L28">GitHub 원본</a></p><pre><code>TowerShadowInput parseTowerShadowInput(const json::Value&amp; input) {
+    TowerShadowInput in;
+    in.heights = parseIntArray(input.at(&quot;heights&quot;));
+    return in;
+}
+
+TowerShadowResult towerShadowBody(const TowerShadowInput&amp; in) {
+    const std::size_t n = in.heights.size();
+    TowerShadowResult r;
+    r.blocked.assign(n, 0);
+    std::vector&lt;std::size_t&gt; stack;
+    stack.reserve(n);
+    for (std::size_t j = 0; j &lt; n; ++j) {
+        while (!stack.empty() &amp;&amp; in.heights[stack.back()] &lt; in.heights[j]) {
+            const std::size_t i = stack.back();
+            stack.pop_back();
+            r.blocked[i] = static_cast&lt;Int&gt;(j - i);
+        }
+        stack.push_back(j);
+    }
+    return r;
+}
+
+json::Value serializeTowerShadowResult(const TowerShadowResult&amp; r) {
+    json::Value out = json::Value::object();
+    json::Value blocked = json::Value::array();
+    for (const Int b : r.blocked) blocked.push(json::Value::integer(b));
+    out.set(&quot;blocked&quot;, std::move(blocked));
+    return out;
+}
+
+json::Value run_tower_shadow(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;TowerShadowInput, TowerShadowResult&gt;(
+        input, repeat, warmup, ns, parseTowerShadowInput, towerShadowBody, serializeTowerShadowResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-tower-shadow-rust" aria-labelledby="tab-p-tower-shadow-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/tower_shadow.rs</code> &middot; tower_shadow &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/tower_shadow.rs#L7">GitHub 원본</a></p><pre><code>pub fn tower_shadow(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let heights = int_array(get(input, &quot;heights&quot;)?)?;
+
+    let (blocked, ns) = time_repeats(warmup, repeat, || {
+        let n = heights.len();
+        let mut blocked = vec![0usize; n];
+        // stack holds indices with strictly decreasing (or equal, unresolved) heights
+        let mut stack: Vec&lt;usize&gt; = Vec::with_capacity(n);
+        for j in 0..n {
+            while let Some(&amp;i) = stack.last() {
+                if heights[i] &lt; heights[j] {
+                    blocked[i] = j - i;
+                    stack.pop();
+                } else {
+                    break;
+                }
+            }
+            stack.push(j);
+        }
+        // anything left on the stack has no blocker to the right; blocked[..] already 0
+        blocked
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;blocked&quot;.into(), usize_arr(&amp;blocked));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-tower-shadow-python" aria-labelledby="tab-p-tower-shadow-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; p_tower_shadow, _tower_shadow &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L463">GitHub 원본</a></p><pre><code>def p_tower_shadow(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    heights = int_list(d.get(&quot;heights&quot;), &quot;input.heights must be a list of ints&quot;)
+    for h in heights:
+        require(h &gt;= 0, &quot;input.heights values must be &gt;= 0&quot;)
+    return {&quot;blocked&quot;: _tower_shadow(heights)}
+
+def _tower_shadow(heights: list[int]) -&gt; list[int]:
+    n = len(heights)
+    blocked = [0] * n
+    stack: list[int] = []  # indices, heights strictly increasing bottom-to-top
+    for i in range(n - 1, -1, -1):
+        # Pop everything &lt;= current height: an equal height must NOT count as a
+        # blocker (problem.md&#x27;s trap), so it is discarded here just like anything
+        # shorter, leaving only a strictly taller candidate on top (if any).
+        while stack and heights[stack[-1]] &lt;= heights[i]:
+            stack.pop()
+        blocked[i] = (stack[-1] - i) if stack else 0
+        stack.append(i)
+    return blocked
+
+
+# ---------------------------------------------------------------------------
+# p-ledger-merge — union-find, iterative `find`
+# ---------------------------------------------------------------------------</code></pre></div><div role="tabpanel" id="panel-p-tower-shadow-java" aria-labelledby="tab-p-tower-shadow-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; prepareTowerShadow, computeTowerShadow &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L27">GitHub 원본</a></p><pre><code>    static Prepared prepareTowerShadow(Object input) {
+        long[] heights = Json.toLongArray(Json.get(Json.asObject(input), &quot;heights&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeTowerShadow(heights);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            int[] blocked = (int[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;blocked&quot;, Json.intArrayToJson(blocked));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static int[] computeTowerShadow(long[] heights) {
+        int n = heights.length;
+        int[] blocked = new int[n];
+        int[] stack = new int[n];
+        int sp = 0;
+        for (int j = 0; j &lt; n; j++) {
+            while (sp &gt; 0 &amp;&amp; heights[stack[sp - 1]] &lt; heights[j]) {
+                int i = stack[--sp];
+                blocked[i] = j - i;
+            }
+            stack[sp++] = j;
+        }
+        // Anything left on the stack has no strictly-taller tower to its
+        // right; blocked[] is already 0 there by default (never written).
+        return blocked;
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 모노토닉 스택 / next-greater-element. 왼쪽에서 오른쪽으로 훑으며 아직 답을 못 찾은 원소들을 높이(또는 값) 기준 단조 순서로 스택에 유지하고, 그 순서가 깨지는 순간 꺼내면서 답을 확정하는 고전적인 선형 시간 처방이다. 히스토그램에서 가장 큰 직사각형을 찾거나, 며칠 뒤에야 기온이 오르는 날을 찾거나, 빗물이 고이는 양을 재는 문제들이 전부 같은 뼈대를 공유한다.</p>
 <p>이 재출제가 단순 각색이 아니라 정당한 이유는 세 가지다.</p>
 <p><strong>(a) 새로운 배경.</strong> 탑과 그림자라는 소재는 원 기법이 흔히 등장하는 여러 배경 중 하나를 고른 것일 뿐이며, 이 저장소의 다른 문제와 소재가 겹치지 않는다.</p>
 <p><strong>(b) 추가된 제약이 풀이의 모양을 바꾼다.</strong> "같은 높이는 가리지 못한다"는 조건은 next-greater 문제의 가장 흔한 변형인 "next-greater-or-equal"과 결과를 갈라놓는다. 스택에서 꺼내는 조건을 <code>&lt;</code>로 쓸지 <code>&lt;=</code>로 쓸지가 이 조건 하나에 의해 결정되고, 알고리즘의 뼈대(스택을 쌓고 조건이 깨지면 꺼낸다)는 그대로인데 그 조건의 부등호 방향만 문제 정의로부터 정확히 도출해야 하는 형태다. 즉 이야기가 아니라 <strong>비교 연산자 하나의 방향</strong>을 바꾼다.</p>

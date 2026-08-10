@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N-퀸 문제 — algorithms-polyglot</title>
+<meta name="description" content="N-퀸 문제(n-queens) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="N-퀸 문제 — algorithms-polyglot">
+<meta property="og:description" content="N-퀸 문제(n-queens) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Backtracking &middot; <code>n-queens</code></p>
+  <h1>N-퀸 문제</h1>
+  <p class="lede"><code>O(n!) worst</code> <span class="tag medium">MEDIUM</span>
+   &middot; N-Queens(LC51/52) 자체가 문제명. Meta 인터뷰에서 출제 보고(Taro). backtracking 패턴 교육용으로 자주 인용되지만, Subsets/Combination Sum류보다는 직접 출제 빈도가 낮다는 것이 중론.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>n×n 체스판 위에 n개의 퀸을 서로 공격하지 못하도록 배치하는 문제입니다. 입력은 보드의 크기 n이고, 출력은 조건을 만족하는 배치 하나 또는 모든 배치의 목록, 혹은 그 개수입니다. 퀸은 같은 행, 같은 열, 같은 대각선에 있는 다른 기물을 공격할 수 있으므로 어떤 두 퀸도 이 세 조건 중 하나에 걸리지 않도록 놓아야 합니다. 제약 만족 문제와 백트래킹의 대표적인 교과서 사례로 자주 다뤄집니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>가장 널리 쓰이는 접근은 퀸을 한 행에 하나씩만 놓을 수 있다는 사실을 이용해 탐색 공간을 줄이는 것입니다. 행을 0부터 n-1까지 순서대로 처리하면서, 각 행에서 아직 다른 퀸과 충돌하지 않는 열을 하나 골라 퀸을 놓고 다음 행으로 재귀적으로 넘어갑니다. 만약 현재 행에서 어떤 열을 골라도 이전에 놓인 퀸들과 충돌한다면, 마지막으로 놓은 퀸을 제거하고 이전 행으로 되돌아가 다른 열을 시도합니다. 이것이 백트래킹의 핵심 동작입니다.</p>
+<p>충돌 여부를 빠르게 판단하기 위해 보통 열 사용 여부, 그리고 두 방향의 대각선 사용 여부를 각각 배열이나 집합으로 추적합니다. 같은 대각선(왼쪽 위에서 오른쪽 아래로 이어지는 방향)에 있는 칸들은 행 번호에서 열 번호를 뺀 값이 동일하고, 반대 대각선(오른쪽 위에서 왼쪽 아래로 이어지는 방향)에 있는 칸들은 행 번호와 열 번호를 더한 값이 동일하다는 성질을 이용합니다. 탐색 과정에서 유지되는 불변식은 "지금까지 놓인 퀸들끼리는 서로 공격하지 않는다"는 것이며, 새 퀸을 놓을 때마다 이 불변식이 깨지지 않는 위치만 후보로 삼습니다. 모든 행에 퀸을 성공적으로 놓으면 하나의 해가 완성됩니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>아무 가지치기 없이 모든 배치를 시도한다면 각 행마다 n개의 열 중 하나를 고르는 경우의 수가 있으므로 전체 경우의 수는 n^n에 이릅니다. 하지만 한 행에 퀸을 하나만, 그리고 열이 겹치지 않게 놓는다는 제약만으로도 탐색 대상은 n개 열의 순열, 즉 n!가지로 줄어듭니다. 이것이 이 문제의 복잡도를 O(n!)로 표현하는 이유입니다. 실제로는 대각선 충돌로 인한 가지치기가 추가로 일어나 실질적인 탐색 노드 수는 n!보다 훨씬 적지만, 최악의 경우를 나타내는 이론적 상한은 여전히 순열의 개수인 n!에 묶여 있습니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>대각선 충돌 판정에서 행+열과 행-열 두 방향을 혼동하거나 하나만 검사하면 실제로는 공격 가능한 배치를 유효한 해로 잘못 인정하게 됩니다.</li><li>행-열 값이 음수가 될 수 있는데 이를 배열 인덱스로 그대로 쓰면 인덱스 범위를 벗어나므로 오프셋(n-1 등)을 더해 항상 양수가 되도록 보정해야 합니다.</li><li>백트래킹 시 퀸을 제거하는 단계, 즉 열과 대각선 사용 표시를 원상 복구하는 단계를 빠뜨리면 이후 탐색이 잘못된 상태를 기준으로 진행됩니다.</li><li>해를 하나만 찾으면 되는 경우와 모든 해를 찾아야 하는 경우를 구분하지 않고 구현하면, 첫 해를 찾은 뒤에도 불필요하게 전체 탐색을 계속해 성능이 크게 저하됩니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-n-queens-go" aria-controls="panel-n-queens-go" aria-selected="true">Go</button><button role="tab" id="tab-n-queens-c" aria-controls="panel-n-queens-c" aria-selected="false">C</button><button role="tab" id="tab-n-queens-cpp" aria-controls="panel-n-queens-cpp" aria-selected="false">C++</button><button role="tab" id="tab-n-queens-rust" aria-controls="panel-n-queens-rust" aria-selected="false">Rust</button><button role="tab" id="tab-n-queens-python" aria-controls="panel-n-queens-python" aria-selected="false">Python</button><button role="tab" id="tab-n-queens-java" aria-controls="panel-n-queens-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-n-queens-go" aria-labelledby="tab-n-queens-go" tabindex="0"><p class="meta codesrc"><code>impl/go/backtracking.go</code> &middot; prepareNQueens, solveNQueens &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/backtracking.go#L16">GitHub 원본</a></p><pre><code>func prepareNQueens(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;n&quot;); err != nil {
+		return nil, err
+	}
+	var in nQueensInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;n\&quot;:int}: %w&quot;, err)
+	}
+	if in.N &lt; 0 {
+		return nil, fmt.Errorf(&quot;n must be &gt;= 0, got %d&quot;, in.N)
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		count, first := solveNQueens(in.N)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;count&quot;: count, &quot;first&quot;: first}
+	}, nil
+}
+
+func solveNQueens(n int) (int, []int) {
+	full := (1 &lt;&lt; uint(n)) - 1
+	cols := make([]int, n)
+	count := 0
+	found := false
+	first := make([]int, 0)
+
+	var rec func(row, colsUsed, diag1, diag2 int)
+	rec = func(row, colsUsed, diag1, diag2 int) {
+		if row == n {
+			count++
+			if !found {
+				found = true
+				first = make([]int, n)
+				copy(first, cols)
+			}
+			return
+		}
+		avail := full &amp;^ (colsUsed | diag1 | diag2)
+		for avail != 0 {
+			bit := avail &amp; (-avail)
+			avail ^= bit
+			cols[row] = bits.TrailingZeros(uint(bit))
+			rec(row+1, colsUsed|bit, ((diag1|bit)&lt;&lt;1)&amp;full, (diag2|bit)&gt;&gt;1)
+		}
+	}
+	rec(0, 0, 0, 0)
+	return count, first
+}</code></pre></div><div role="tabpanel" id="panel-n-queens-c" aria-labelledby="tab-n-queens-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/backtracking.c</code> &middot; nqueens_parse, nqueens_free_input, nqueens_run, nqueens_emit, nqueens_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/backtracking.c#L18">GitHub 원본</a></p><pre><code>static void *nqueens_parse(const JsonValue *input) {
+    const JsonValue *n_v = json_obj_get(input, &quot;n&quot;);
+    if (!json_is_int(n_v)) { set_err(&quot;input.n must be an integer&quot;); return NULL; }
+    int64_t n = json_int(n_v);
+    if (n &lt; 0) { set_err(&quot;input.n must be &gt;= 0&quot;); return NULL; }
+    NQueensInput *in = xmalloc(sizeof(NQueensInput));
+    in-&gt;n = n;
+    return in;
+}
+
+static void nqueens_free_input(void *p) { free(p); }
+
+static int64_t nqueens_run(const void *vin, void **out) {
+    const NQueensInput *in = vin;
+    int64_t n = in-&gt;n;
+    int64_t t0 = now_ns();
+
+    /* n == 0 has exactly one (vacuous, empty) placement - the standard
+     * combinatorial convention (OEIS A000170: a(0) = 1) - and it is its
+     * own lexicographically-first solution, represented by the empty
+     * column array. */
+    int64_t count = (n == 0) ? 1 : 0;
+    int64_t *first = NULL;
+    size_t first_len = 0;
+
+    if (n &gt; 0) {
+        int64_t *col_at = xmalloc((size_t)n * sizeof(int64_t));
+        /* size n+1: try_from[row+1] is written (as a reset-to-0 marker for
+         * the next depth) even when row+1 == n, right before the loop
+         * notices row == n and reports a solution. */
+        int64_t *try_from = xcalloc((size_t)(n + 1), sizeof(int64_t));
+        bool *col_used = xcalloc((size_t)n, sizeof(bool));
+        bool *diag1 = xcalloc((size_t)(2 * n - 1), sizeof(bool)); /* row+col */
+        bool *diag2 = xcalloc((size_t)(2 * n - 1), sizeof(bool)); /* row-col+n-1 */
+        bool found_first = false;
+        int64_t row = 0;
+
+        while (row &gt;= 0) {
+            if (row == n) {
+                count++;
+                if (!found_first) {
+                    first = xmalloc((size_t)n * sizeof(int64_t));
+                    memcpy(first, col_at, (size_t)n * sizeof(int64_t));
+                    first_len = (size_t)n;
+                    found_first = true;
+                }
+                row--;
+                int64_t c = col_at[row];
+                col_used[c] = false; diag1[row + c] = false; diag2[row - c + n - 1] = false;
+                try_from[row] = c + 1;
+                continue;
+            }
+            int64_t c = try_from[row];
+            bool placed = false;
+            while (c &lt; n) {
+                if (!col_used[c] &amp;&amp; !diag1[row + c] &amp;&amp; !diag2[row - c + n - 1]) {
+                    col_at[row] = c;
+                    col_used[c] = true; diag1[row + c] = true; diag2[row - c + n - 1] = true;
+                    try_from[row + 1] = 0;
+                    row++;
+                    placed = true;
+                    break;
+                }
+                c++;
+            }
+            if (!placed) {
+                row--;
+                if (row &gt;= 0) {
+                    int64_t cc = col_at[row];
+                    col_used[cc] = false; diag1[row + cc] = false; diag2[row - cc + n - 1] = false;
+                    try_from[row] = cc + 1;
+                }
+            }
+        }
+        free(col_at); free(try_from); free(col_used); free(diag1); free(diag2);
+    }
+
+    int64_t t1 = now_ns();
+    NQueensResult *r = xmalloc(sizeof(NQueensResult));
+    r-&gt;count = count;
+    r-&gt;first = first;
+    r-&gt;first_len = first_len;
+    *out = r;
+    return t1 - t0;
+}
+
+static void nqueens_emit(JsonWriter *w, const void *vr) {
+    const NQueensResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;count&quot;); jw_int(w, r-&gt;count);
+    jw_sep(w); jw_key(w, &quot;first&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;first_len; i++) { jw_sep(w); jw_int(w, r-&gt;first[i]); }
+    jw_arr_end(w);
+    jw_obj_end(w);
+}
+
+static void nqueens_free_result(void *vr) { NQueensResult *r = vr; free(r-&gt;first); free(r); }</code></pre></div><div role="tabpanel" id="panel-n-queens-cpp" aria-labelledby="tab-n-queens-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/backtracking.cpp</code> &middot; parseQueensInput, queensBody, serializeQueensResult, run_n_queens &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/backtracking.cpp#L24">GitHub 원본</a></p><pre><code>QueensInput parseQueensInput(const json::Value&amp; input) {
+    const Int n = input.at(&quot;n&quot;).asInt();
+    if (n &lt; 0) throw json::SchemaError(&quot;n-queens requires n &gt;= 0&quot;);
+    QueensInput in;
+    in.n = static_cast&lt;int&gt;(n);
+    return in;
+}
+
+QueensResult queensBody(const QueensInput&amp; in) {
+    QueensResult r;
+    const int n = in.n;
+    if (n == 0) {
+        r.count = 1;  // the empty placement is the (only) solution for n=0
+        return r;
+    }
+
+    std::vector&lt;int&gt; colOfRow(static_cast&lt;std::size_t&gt;(n), -1);
+    std::vector&lt;bool&gt; colUsed(static_cast&lt;std::size_t&gt;(n), false);
+    std::vector&lt;bool&gt; diag1(static_cast&lt;std::size_t&gt;(2 * n - 1), false);  // row - col + (n-1)
+    std::vector&lt;bool&gt; diag2(static_cast&lt;std::size_t&gt;(2 * n - 1), false);  // row + col
+
+    int row = 0;
+    while (row &gt;= 0) {
+        int col = colOfRow[static_cast&lt;std::size_t&gt;(row)] + 1;
+        // Undo whatever this row currently occupies before trying the next column.
+        if (colOfRow[static_cast&lt;std::size_t&gt;(row)] &gt;= 0) {
+            const int prevCol = colOfRow[static_cast&lt;std::size_t&gt;(row)];
+            colUsed[static_cast&lt;std::size_t&gt;(prevCol)] = false;
+            diag1[static_cast&lt;std::size_t&gt;(row - prevCol + n - 1)] = false;
+            diag2[static_cast&lt;std::size_t&gt;(row + prevCol)] = false;
+            colOfRow[static_cast&lt;std::size_t&gt;(row)] = -1;
+        }
+        bool placed = false;
+        for (; col &lt; n; ++col) {
+            const std::size_t d1 = static_cast&lt;std::size_t&gt;(row - col + n - 1);
+            const std::size_t d2 = static_cast&lt;std::size_t&gt;(row + col);
+            if (colUsed[static_cast&lt;std::size_t&gt;(col)] || diag1[d1] || diag2[d2]) continue;
+            colUsed[static_cast&lt;std::size_t&gt;(col)] = true;
+            diag1[d1] = true;
+            diag2[d2] = true;
+            colOfRow[static_cast&lt;std::size_t&gt;(row)] = col;
+            placed = true;
+            break;
+        }
+        if (placed) {
+            if (row == n - 1) {
+                ++r.count;
+                if (r.first.empty()) r.first = colOfRow;
+                // Stay on this row: the next iteration&#x27;s undo-then-advance
+                // logic at the top of the loop will pick up at
+                // colOfRow[row] + 1 and keep searching this row for more
+                // placements, instead of retrying the same column forever.
+            } else {
+                ++row;
+            }
+        } else {
+            --row;
+        }
+    }
+    return r;
+}
+
+json::Value serializeQueensResult(const QueensResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;count&quot;, json::Value::integer(r.count));
+    json::Value first = json::Value::array();
+    for (const int c : r.first) first.push(json::Value::integer(c));
+    out.set(&quot;first&quot;, std::move(first));
+    return out;
+}
+
+json::Value run_n_queens(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;QueensInput, QueensResult&gt;(input, repeat, warmup, ns, parseQueensInput, queensBody,
+                                                serializeQueensResult);
+}</code></pre></div><div role="tabpanel" id="panel-n-queens-rust" aria-labelledby="tab-n-queens-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/backtracking.rs</code> &middot; queens_rec, n_queens &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/backtracking.rs#L8">GitHub 원본</a></p><pre><code>fn queens_rec(
+    row: usize,
+    n: usize,
+    cols_used: u64,
+    diag1: u64,
+    diag2: u64,
+    cur: &amp;mut Vec&lt;i64&gt;,
+    count: &amp;mut u64,
+    first: &amp;mut Option&lt;Vec&lt;i64&gt;&gt;,
+) {
+    if row == n {
+        *count += 1;
+        if first.is_none() {
+            *first = Some(cur.clone());
+        }
+        return;
+    }
+    let full_mask: u64 = if n == 64 { u64::MAX } else { (1u64 &lt;&lt; n) - 1 };
+    let mut avail = !(cols_used | diag1 | diag2) &amp; full_mask;
+    while avail != 0 {
+        let bit = avail &amp; avail.wrapping_neg(); // lowest set bit = smallest free column
+        avail -= bit;
+        let col = bit.trailing_zeros() as usize;
+        cur[row] = col as i64;
+        queens_rec(
+            row + 1,
+            n,
+            cols_used | bit,
+            (diag1 | bit) &lt;&lt; 1,
+            (diag2 | bit) &gt;&gt; 1,
+            cur,
+            count,
+            first,
+        );
+    }
+}
+
+pub fn n_queens(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let n = as_usize(get(input, &quot;n&quot;)?)?;
+
+    let ((count, first), ns) = time_repeats(warmup, repeat, || {
+        let mut count = 0u64;
+        let mut first: Option&lt;Vec&lt;i64&gt;&gt; = None;
+        let mut cur = vec![0i64; n];
+        queens_rec(0, n, 0, 0, 0, &amp;mut cur, &amp;mut count, &amp;mut first);
+        (count, first.unwrap_or_default())
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;count&quot;.into(), Value::from(count));
+    out.insert(&quot;first&quot;.into(), crate::common::i64_arr(&amp;first));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-n-queens-python" aria-labelledby="tab-n-queens-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/backtracking.py</code> &middot; n_queens, _solve_n_queens &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/backtracking.py#L10">GitHub 원본</a></p><pre><code>def n_queens(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    n = as_int(d.get(&quot;n&quot;), &quot;input.n must be an int&quot;)
+    require(n &gt;= 0, &quot;input.n must be &gt;= 0&quot;)
+    count, first = _solve_n_queens(n)
+    return {&quot;count&quot;: count, &quot;first&quot;: first}
+
+def _solve_n_queens(n: int) -&gt; tuple[int, list[int]]:
+    if n == 0:
+        return 1, []  # the empty placement trivially satisfies zero queens
+    count = 0
+    first: list[int] | None = None
+    placement = [-1] * n
+
+    # Recursion depth is bounded by n (&lt;= a few dozen in the benchmark ladder), so a
+    # plain recursive backtrack is safe; trying columns in ascending order and taking
+    # the first complete solution found gives exactly the lexicographically-smallest
+    # column placement (CONTRACT&#x27;s tie-break), since DFS explores that ordering first.
+    def backtrack(row: int, cols: int, diag1: int, diag2: int) -&gt; None:
+        nonlocal count, first
+        if row == n:
+            count += 1
+            if first is None:
+                first = placement[:]
+            return
+        for col in range(n):
+            bit = 1 &lt;&lt; col
+            d1 = 1 &lt;&lt; (row + col)
+            d2 = 1 &lt;&lt; (row - col + n - 1)
+            if cols &amp; bit or diag1 &amp; d1 or diag2 &amp; d2:
+                continue
+            placement[row] = col
+            backtrack(row + 1, cols | bit, diag1 | d1, diag2 | d2)
+
+    backtrack(0, 0, 0, 0)
+    return count, (first if first is not None else [])</code></pre></div><div role="tabpanel" id="panel-n-queens-java" aria-labelledby="tab-n-queens-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Backtracking.java</code> &middot; prepareNQueens, solveNQueens &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Backtracking.java#L20">GitHub 원본</a></p><pre><code>    static Prepared prepareNQueens(Object input) {
+        int n = Json.asInt(Json.get(Json.asObject(input), &quot;n&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; solveNQueens(n);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Object[] res = (Object[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;count&quot;, (Long) res[0]);
+            int[] first = (int[]) res[1];
+            out.put(&quot;first&quot;, first == null ? new ArrayList&lt;&gt;() : Json.intArrayToJson(first));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static Object[] solveNQueens(int n) {
+        long[] count = {0};
+        int[] first = new int[n];
+        boolean[] found = {false};
+        placeQueen(0, n, 0, 0, 0, new int[n], count, first, found);
+        return new Object[]{count[0], found[0] ? first : null};
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>n-queens/n-6</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;n&quot;: 6
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;count&quot;: 4,
+ &quot;first&quot;: [
+  1,
+  3,
+  5,
+  0,
+  2,
+  4
+ ]
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"n": int}</code></li><li>output: <code>{"count": int, "first": [int, ...]}</code> — <code>first</code> 는 <strong>사전순 최초</strong> 해의 열 배치</li></ul>
+<p>(<code>first[r]</code> = r행 퀸의 열). 해가 없으면 <code>[]</code>.</p>
+<ul><li>잰다: 탐색 전체</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

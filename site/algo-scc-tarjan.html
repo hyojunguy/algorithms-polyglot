@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강연결요소(타잔 알고리즘) — algorithms-polyglot</title>
+<meta name="description" content="강연결요소(타잔 알고리즘)(scc-tarjan) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="강연결요소(타잔 알고리즘) — algorithms-polyglot">
+<meta property="og:description" content="강연결요소(타잔 알고리즘)(scc-tarjan) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Depth-First Search &middot; <code>scc-tarjan</code></p>
+  <h1>강연결요소(타잔 알고리즘)</h1>
+  <p class="lede"><code>O(V+E)</code> <span class="tag low">LOW</span>
+   &middot; LeetCode에 SCC를 직접 묻는 정형 문제가 없음. Critical Connections in a Network(LC1192, bridge-finding)가 Tarjan 계열 DFS-low-link 아이디어를 쓰지만 SCC 자체는 아님 — 경쟁 프로그래밍(Codeforces류)에서는 흔하지만 인터뷰에서는 드묾.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>강연결요소란 방향 그래프에서 임의의 두 정점 사이에 양방향으로 도달 가능한 경로가 존재하는 정점들의 최대 집합을 말합니다. 타잔 알고리즘은 이러한 강연결요소들을 단 한 번의 깊이 우선 탐색만으로 모두 찾아내는 방법으로, 소프트웨어 모듈 간 순환 의존성 탐지, 웹 페이지 링크 구조 분석, 회로의 되먹임 루프 탐지처럼 방향 그래프 안에 숨어 있는 순환 구조를 찾아야 하는 문제에 쓰입니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>타잔 알고리즘은 각 정점에 탐색 방문 순서를 나타내는 discovery 번호와, 그 정점에서 도달 가능한 범위 안에서 가장 낮은 discovery 번호를 나타내는 lowlink 값을 함께 관리합니다. 정점을 처음 방문할 때 discovery와 lowlink를 같은 값으로 초기화하고, 그 정점을 별도의 스택에 넣습니다. 인접 정점을 따라 재귀적으로 탐색하면서, 아직 방문하지 않은 인접 정점이면 그 정점의 lowlink 값으로 현재 정점의 lowlink를 갱신하고, 이미 방문했지만 아직 스택에 남아 있는, 즉 아직 어느 강연결요소로도 확정되지 않은 인접 정점이면 그 정점의 discovery 번호로 현재 정점의 lowlink를 갱신합니다.</p>
+<p>한 정점의 모든 인접 정점을 다 확인한 뒤, 만약 그 정점의 lowlink 값이 자기 자신의 discovery 번호와 같다면 이는 이 정점이 하나의 강연결요소의 뿌리라는 뜻입니다. 이 순간 스택에서 그 정점이 나올 때까지 정점들을 차례로 꺼내면, 꺼낸 정점들이 정확히 하나의 강연결요소를 이룹니다. 스택에 아직 남아 있는 정점만 lowlink 갱신에 사용한다는 조건이 핵심인데, 이는 이미 다른 강연결요소로 확정되어 스택에서 빠진 정점을 통해 잘못된 도달 가능성을 계산하지 않도록 막아 주는 역할을 합니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>타잔 알고리즘은 기본적으로 표준 깊이 우선 탐색 위에 discovery, lowlink 계산과 스택 관리를 얹은 형태이므로 모든 정점과 간선을 정확히 한 번씩만 처리합니다. 정점 방문과 스택의 push, pop에 드는 비용의 합은 O(V), 간선을 따라 lowlink를 갱신하는 비용의 합은 O(E)이므로 전체 시간복잡도는 O(V+E)입니다. 이는 그래프를 뒤집어 탐색을 두 번 수행하는 방식과 점근적 복잡도는 같지만, 타잔 알고리즘은 한 번의 순회만으로 끝난다는 점에서 상수 계수 측면의 이점이 있습니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>lowlink를 갱신할 때 이미 스택에서 빠진, 다른 강연결요소로 확정된 정점의 discovery 번호를 잘못 사용하면 서로 다른 강연결요소가 하나로 잘못 합쳐지는 심각한 오류가 발생합니다. 반드시 스택에 남아 있는지를 별도의 표식으로 확인해야 합니다.</li><li>정점 수가 많은 그래프를 재귀로 구현하면 깊이 우선 탐색과 동일하게 스택 오버플로 위험이 있으므로, 대규모 입력에서는 명시적 스택을 쓰는 반복문 형태로 전환을 고려해야 합니다.</li><li>lowlink 갱신 조건에서 자식 정점의 lowlink를 쓸지 discovery 번호를 쓸지 헷갈리기 쉬운데, 미방문 자식은 lowlink로, 스택에 남은 방문된 정점은 discovery로 갱신해야 한다는 구분을 정확히 지켜야 합니다.</li><li>강연결요소 뿌리 판별 조건을 재귀 호출이 끝난 직후, 즉 모든 자식 처리가 완료된 이후에 확인해야 하며, 이 시점을 놓치면 스택에서 꺼내야 할 정점 범위가 틀어집니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-scc-tarjan-go" aria-controls="panel-scc-tarjan-go" aria-selected="true">Go</button><button role="tab" id="tab-scc-tarjan-c" aria-controls="panel-scc-tarjan-c" aria-selected="false">C</button><button role="tab" id="tab-scc-tarjan-cpp" aria-controls="panel-scc-tarjan-cpp" aria-selected="false">C++</button><button role="tab" id="tab-scc-tarjan-rust" aria-controls="panel-scc-tarjan-rust" aria-selected="false">Rust</button><button role="tab" id="tab-scc-tarjan-python" aria-controls="panel-scc-tarjan-python" aria-selected="false">Python</button><button role="tab" id="tab-scc-tarjan-java" aria-controls="panel-scc-tarjan-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-scc-tarjan-go" aria-labelledby="tab-scc-tarjan-go" tabindex="0"><p class="meta codesrc"><code>impl/go/graph.go</code> &middot; prepareSCCTarjan, sccTarjanSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/graph.go#L224">GitHub 원본</a></p><pre><code>func prepareSCCTarjan(raw json.RawMessage) (preparedRun, error) {
+	n, edges, err := parseGraphOnly(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		count, components := sccTarjanSolve(n, edges)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;count&quot;: count, &quot;components&quot;: components}
+	}, nil
+}
+
+func sccTarjanSolve(n int, edges []edge) (int, [][]int) {
+	adj := buildAdjacency(n, edges, true)
+	index := make([]int, n)
+	low := make([]int, n)
+	onStack := make([]bool, n)
+	for i := range index {
+		index[i] = -1
+	}
+	sccStack := make([]int, 0, n)
+	components := make([][]int, 0)
+	counter := 0
+
+	pushRoot := func(s int) {
+		index[s] = counter
+		low[s] = counter
+		counter++
+		sccStack = append(sccStack, s)
+		onStack[s] = true
+	}
+
+	for s := 0; s &lt; n; s++ {
+		if index[s] != -1 {
+			continue
+		}
+		pushRoot(s)
+		callStack := []tarjanFrame{{v: s, childIdx: 0}}
+		for len(callStack) &gt; 0 {
+			top := &amp;callStack[len(callStack)-1]
+			if top.childIdx &lt; len(adj[top.v]) {
+				w := adj[top.v][top.childIdx].to
+				top.childIdx++
+				switch {
+				case index[w] == -1:
+					pushRoot(w)
+					callStack = append(callStack, tarjanFrame{v: w, childIdx: 0})
+				case onStack[w]:
+					if index[w] &lt; low[top.v] {
+						low[top.v] = index[w]
+					}
+				}
+				continue
+			}
+			v := top.v
+			callStack = callStack[:len(callStack)-1]
+			if len(callStack) &gt; 0 {
+				parent := &amp;callStack[len(callStack)-1]
+				if low[v] &lt; low[parent.v] {
+					low[parent.v] = low[v]
+				}
+			}
+			if low[v] == index[v] {
+				comp := make([]int, 0)
+				for {
+					w := sccStack[len(sccStack)-1]
+					sccStack = sccStack[:len(sccStack)-1]
+					onStack[w] = false
+					comp = append(comp, w)
+					if w == v {
+						break
+					}
+				}
+				sortInts(comp)
+				components = append(components, comp)
+			}
+		}
+	}
+	sort.Sort(byFirstElement(components))
+	return len(components), components
+}</code></pre></div><div role="tabpanel" id="panel-scc-tarjan-c" aria-labelledby="tab-scc-tarjan-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/graph.c</code> &middot; cmp_scc_perm, scc_run, scc_emit, scc_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/graph.c#L236">GitHub 원본</a></p><pre><code>static int cmp_scc_perm(const void *pa, const void *pb) {
+    int64_t a = g_scc_comps[*(const size_t *)pa].data[0];
+    int64_t b = g_scc_comps[*(const size_t *)pb].data[0];
+    return (a &gt; b) - (a &lt; b);
+}
+
+static int64_t scc_run(const void *vin, void **out) {
+    const GraphOnlyInput *in = vin;
+    int64_t t0 = now_ns();
+    CSR g = csr_build(&amp;in-&gt;el, in-&gt;directed);
+    int64_t n = g.n;
+
+    int64_t *idx = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(int64_t));
+    int64_t *lowlink = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(int64_t));
+    bool *on_stack = xcalloc((size_t)(n &gt; 0 ? n : 1), sizeof(bool));
+    for (int64_t i = 0; i &lt; n; i++) idx[i] = -1;
+    int64_t *tstack = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(int64_t));
+    int64_t tstack_sp = 0;
+    int64_t counter = 0;
+
+    typedef struct { int64_t v, edge_ptr; } Frame;
+    Frame *call_stack = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(Frame));
+    int64_t call_sp = 0;
+
+    I64Vec *comps = NULL;
+    size_t n_comps = 0, comps_cap = 0;
+
+    for (int64_t s = 0; s &lt; n; s++) {
+        if (idx[s] != -1) continue;
+        idx[s] = lowlink[s] = counter++;
+        tstack[tstack_sp++] = s; on_stack[s] = true;
+        call_stack[call_sp++] = (Frame){s, g.head[s]};
+
+        while (call_sp &gt; 0) {
+            Frame *f = &amp;call_stack[call_sp - 1];
+            int64_t v = f-&gt;v;
+            if (f-&gt;edge_ptr &lt; g.head[v + 1]) {
+                int64_t w = g.to[f-&gt;edge_ptr++];
+                if (idx[w] == -1) {
+                    idx[w] = lowlink[w] = counter++;
+                    tstack[tstack_sp++] = w; on_stack[w] = true;
+                    call_stack[call_sp++] = (Frame){w, g.head[w]};
+                } else if (on_stack[w] &amp;&amp; idx[w] &lt; lowlink[v]) {
+                    lowlink[v] = idx[w];
+                }
+            } else {
+                call_sp--;
+                if (call_sp &gt; 0 &amp;&amp; lowlink[v] &lt; lowlink[call_stack[call_sp - 1].v]) {
+                    lowlink[call_stack[call_sp - 1].v] = lowlink[v];
+                }
+                if (lowlink[v] == idx[v]) {
+                    I64Vec comp; i64v_init(&amp;comp);
+                    for (;;) {
+                        int64_t w = tstack[--tstack_sp];
+                        on_stack[w] = false;
+                        i64v_push(&amp;comp, w);
+                        if (w == v) break;
+                    }
+                    qsort(comp.data, comp.len, sizeof(int64_t), cmp_i64_asc);
+                    if (n_comps == comps_cap) { comps_cap = comps_cap ? comps_cap * 2 : 8; comps = xrealloc(comps, comps_cap * sizeof(I64Vec)); }
+                    comps[n_comps++] = comp;
+                }
+            }
+        }
+    }
+    free(call_stack);
+    free(tstack);
+    free(on_stack);
+    free(lowlink);
+    free(idx);
+    csr_free(&amp;g);
+
+    /* Sort components by first (= smallest, since each is already sorted
+     * ascending) element. Sorting an index permutation with qsort keeps
+     * this O(n_comps log n_comps) - up to n_comps == n singleton
+     * components is realistic (an edgeless graph), so this must not be
+     * the quadratic insertion sort it started as. */
+    size_t *perm = n_comps &gt; 0 ? xmalloc(n_comps * sizeof(size_t)) : NULL;
+    for (size_t i = 0; i &lt; n_comps; i++) perm[i] = i;
+    if (n_comps &gt; 1) {
+        g_scc_comps = comps;
+        qsort(perm, n_comps, sizeof(size_t), cmp_scc_perm);
+    }
+
+    size_t total_ints = n_comps; /* one length slot per component */
+    for (size_t i = 0; i &lt; n_comps; i++) total_ints += comps[i].len;
+    int64_t *flat = total_ints &gt; 0 ? xmalloc(total_ints * sizeof(int64_t)) : NULL;
+    size_t p = 0;
+    for (size_t i = 0; i &lt; n_comps; i++) {
+        I64Vec *c = &amp;comps[perm[i]];
+        flat[p++] = (int64_t)c-&gt;len;
+        for (size_t k = 0; k &lt; c-&gt;len; k++) flat[p++] = c-&gt;data[k];
+    }
+    for (size_t i = 0; i &lt; n_comps; i++) i64v_free(&amp;comps[i]);
+    free(comps);
+    free(perm);
+
+    int64_t t1 = now_ns();
+    SccResult *r = xmalloc(sizeof(SccResult));
+    r-&gt;data = flat;
+    r-&gt;n_components = n_comps;
+    r-&gt;total_ints = total_ints;
+    *out = r;
+    return t1 - t0;
+}
+
+static void scc_emit(JsonWriter *w, const void *vr) {
+    const SccResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;components&quot;);
+    jw_arr_begin(w);
+    size_t p = 0;
+    for (size_t i = 0; i &lt; r-&gt;n_components; i++) {
+        int64_t len = r-&gt;data[p++];
+        jw_sep(w);
+        jw_arr_begin(w);
+        for (int64_t k = 0; k &lt; len; k++) { jw_sep(w); jw_int(w, r-&gt;data[p++]); }
+        jw_arr_end(w);
+    }
+    jw_arr_end(w);
+    jw_sep(w); jw_key(w, &quot;count&quot;); jw_int(w, (int64_t)r-&gt;n_components);
+    jw_obj_end(w);
+}
+
+static void scc_free_result(void *vr) { SccResult *r = vr; free(r-&gt;data); free(r); }</code></pre></div><div role="tabpanel" id="panel-scc-tarjan-cpp" aria-labelledby="tab-scc-tarjan-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/graph.cpp</code> &middot; parseSccInput, sccBody, serializeSccResult, run_scc_tarjan &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/graph.cpp#L201">GitHub 원본</a></p><pre><code>SccInput parseSccInput(const json::Value&amp; input) {
+    SccInput in;
+    in.graph = parseGraph(input.at(&quot;graph&quot;));
+    return in;
+}
+
+SccResult sccBody(const SccInput&amp; in) {
+    const std::size_t n = static_cast&lt;std::size_t&gt;(in.graph.n);
+    std::vector&lt;std::vector&lt;int&gt;&gt; adj(n);
+    for (const auto&amp; e : in.graph.edges) {
+        adj[static_cast&lt;std::size_t&gt;(e.u)].push_back(static_cast&lt;int&gt;(e.v));
+    }
+
+    std::vector&lt;int&gt; disc(n, -1);
+    std::vector&lt;int&gt; low(n, 0);
+    std::vector&lt;char&gt; onStack(n, 0);
+    std::vector&lt;int&gt; tarjanStack;
+    int nextIndex = 0;
+
+    struct Frame {
+        int node;
+        std::size_t nextIdx;
+    };
+    std::vector&lt;Frame&gt; callStack;
+
+    SccResult r;
+
+    for (std::size_t start = 0; start &lt; n; ++start) {
+        if (disc[start] != -1) continue;
+        callStack.push_back(Frame{static_cast&lt;int&gt;(start), 0});
+
+        while (!callStack.empty()) {
+            const std::size_t top = callStack.size() - 1;
+            const int v = callStack[top].node;
+            if (callStack[top].nextIdx == 0) {
+                disc[static_cast&lt;std::size_t&gt;(v)] = nextIndex;
+                low[static_cast&lt;std::size_t&gt;(v)] = nextIndex;
+                ++nextIndex;
+                tarjanStack.push_back(v);
+                onStack[static_cast&lt;std::size_t&gt;(v)] = 1;
+            }
+
+            const auto&amp; neighbors = adj[static_cast&lt;std::size_t&gt;(v)];
+            if (callStack[top].nextIdx &lt; neighbors.size()) {
+                const int w = neighbors[callStack[top].nextIdx];
+                ++callStack[top].nextIdx;
+                if (disc[static_cast&lt;std::size_t&gt;(w)] == -1) {
+                    callStack.push_back(Frame{w, 0});
+                } else if (onStack[static_cast&lt;std::size_t&gt;(w)]) {
+                    low[static_cast&lt;std::size_t&gt;(v)] =
+                        std::min(low[static_cast&lt;std::size_t&gt;(v)], disc[static_cast&lt;std::size_t&gt;(w)]);
+                }
+            } else {
+                callStack.pop_back();
+                if (!callStack.empty()) {
+                    const int parent = callStack[callStack.size() - 1].node;
+                    low[static_cast&lt;std::size_t&gt;(parent)] =
+                        std::min(low[static_cast&lt;std::size_t&gt;(parent)], low[static_cast&lt;std::size_t&gt;(v)]);
+                }
+                if (low[static_cast&lt;std::size_t&gt;(v)] == disc[static_cast&lt;std::size_t&gt;(v)]) {
+                    std::vector&lt;Int&gt; component;
+                    while (true) {
+                        const int w = tarjanStack.back();
+                        tarjanStack.pop_back();
+                        onStack[static_cast&lt;std::size_t&gt;(w)] = 0;
+                        component.push_back(w);
+                        if (w == v) break;
+                    }
+                    std::sort(component.begin(), component.end());
+                    r.components.push_back(std::move(component));
+                }
+            }
+        }
+    }
+
+    std::sort(r.components.begin(), r.components.end(),
+              [](const std::vector&lt;Int&gt;&amp; a, const std::vector&lt;Int&gt;&amp; b) { return a.front() &lt; b.front(); });
+    return r;
+}
+
+json::Value serializeSccResult(const SccResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;count&quot;, json::Value::integer(static_cast&lt;Int&gt;(r.components.size())));
+    json::Value components = json::Value::array();
+    for (const auto&amp; comp : r.components) {
+        json::Value entry = json::Value::array();
+        for (const Int v : comp) entry.push(json::Value::integer(v));
+        components.push(std::move(entry));
+    }
+    out.set(&quot;components&quot;, std::move(components));
+    return out;
+}
+
+json::Value run_scc_tarjan(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;SccInput, SccResult&gt;(input, repeat, warmup, ns, parseSccInput, sccBody,
+                                          serializeSccResult);
+}</code></pre></div><div role="tabpanel" id="panel-scc-tarjan-rust" aria-labelledby="tab-scc-tarjan-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/graph.rs</code> &middot; scc_tarjan &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/graph.rs#L129">GitHub 원본</a></p><pre><code>pub fn scc_tarjan(
+    input: &amp;Value,
+    warmup: usize,
+    repeat: usize,
+) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let g = parse_graph(get(input, &quot;graph&quot;)?)?;
+
+    let (components, ns) = time_repeats(warmup, repeat, || {
+        let adj = build_adjacency(&amp;g, true);
+        let n = g.n;
+        let mut indices = vec![usize::MAX; n];
+        let mut lowlink = vec![0usize; n];
+        let mut on_stack = vec![false; n];
+        let mut scc_stack: Vec&lt;usize&gt; = Vec::new();
+        let mut components: Vec&lt;Vec&lt;usize&gt;&gt; = Vec::new();
+        let mut counter = 0usize;
+
+        for start in 0..n {
+            if indices[start] != usize::MAX {
+                continue;
+            }
+            let mut call_stack: Vec&lt;(usize, usize)&gt; = vec![(start, 0)];
+            indices[start] = counter;
+            lowlink[start] = counter;
+            counter += 1;
+            scc_stack.push(start);
+            on_stack[start] = true;
+
+            while let Some(&amp;(v, pi)) = call_stack.last() {
+                if pi &lt; adj[v].len() {
+                    let (w, _weight) = adj[v][pi];
+                    call_stack.last_mut().unwrap().1 += 1;
+                    if indices[w] == usize::MAX {
+                        indices[w] = counter;
+                        lowlink[w] = counter;
+                        counter += 1;
+                        scc_stack.push(w);
+                        on_stack[w] = true;
+                        call_stack.push((w, 0));
+                    } else if on_stack[w] {
+                        lowlink[v] = lowlink[v].min(indices[w]);
+                    }
+                } else {
+                    call_stack.pop();
+                    if let Some(&amp;(parent, _)) = call_stack.last() {
+                        lowlink[parent] = lowlink[parent].min(lowlink[v]);
+                    }
+                    if lowlink[v] == indices[v] {
+                        let mut comp = Vec::new();
+                        loop {
+                            let w = scc_stack.pop().unwrap();
+                            on_stack[w] = false;
+                            comp.push(w);
+                            if w == v {
+                                break;
+                            }
+                        }
+                        comp.sort_unstable();
+                        components.push(comp);
+                    }
+                }
+            }
+        }
+        components.sort_unstable_by_key(|c| c[0]);
+        components
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;count&quot;.into(), Value::from(components.len() as i64));
+    out.insert(
+        &quot;components&quot;.into(),
+        Value::Array(components.into_iter().map(|c| usize_arr(&amp;c)).collect()),
+    );
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-scc-tarjan-python" aria-labelledby="tab-scc-tarjan-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/graph.py</code> &middot; scc_tarjan, _scc_tarjan &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/graph.py#L94">GitHub 원본</a></p><pre><code>def scc_tarjan(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    n, edges = parse_graph(d.get(&quot;graph&quot;))
+    count, components = _scc_tarjan(n, edges)
+    return {&quot;count&quot;: count, &quot;components&quot;: components}
+
+def _scc_tarjan(n: int, edges: list[tuple[int, int, int]]) -&gt; tuple[int, list[list[int]]]:
+    adj: list[list[int]] = [[] for _ in range(n)]
+    for u, v, _w in edges:
+        adj[u].append(v)
+
+    idx = [-1] * n
+    low = [0] * n
+    on_stack = [False] * n
+    path: list[int] = []
+    components: list[list[int]] = []
+    counter = 0
+
+    for start in range(n):
+        if idx[start] != -1:
+            continue
+        # Iterative Tarjan: work stack holds (node, next-child-index-to-visit) so the
+        # low-link update on &quot;return from a child&quot; can happen without recursion —
+        # required at n=500000, well past any safe Python recursion depth.
+        work: list[list[int]] = [[start, 0]]
+        while work:
+            v, pi = work[-1]
+            if pi == 0:
+                idx[v] = low[v] = counter
+                counter += 1
+                path.append(v)
+                on_stack[v] = True
+            if pi &lt; len(adj[v]):
+                w = adj[v][pi]
+                work[-1][1] = pi + 1
+                if idx[w] == -1:
+                    work.append([w, 0])
+                elif on_stack[w]:
+                    low[v] = min(low[v], idx[w])
+            else:
+                work.pop()
+                if work:
+                    parent = work[-1][0]
+                    low[parent] = min(low[parent], low[v])
+                if low[v] == idx[v]:
+                    comp: list[int] = []
+                    while True:
+                        w = path.pop()
+                        on_stack[w] = False
+                        comp.append(w)
+                        if w == v:
+                            break
+                    comp.sort()
+                    components.append(comp)
+    components.sort(key=lambda c: c[0])
+    return len(components), components</code></pre></div><div role="tabpanel" id="panel-scc-tarjan-java" aria-labelledby="tab-scc-tarjan-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Graph.java</code> &middot; prepareSccTarjan, sccTarjan &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Graph.java#L268">GitHub 원본</a></p><pre><code>    static Prepared prepareSccTarjan(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        Map&lt;String, Object&gt; graphJson = Json.asObject(Json.get(in, &quot;graph&quot;));
+        int n = readN(graphJson);
+        long[][] edges = readEdges(graphJson);
+        boolean directed = Json.asBoolean(Json.get(in, &quot;directed&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; sccTarjan(buildCsr(n, edges, directed));
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            @SuppressWarnings(&quot;unchecked&quot;)
+            List&lt;int[]&gt; comps = (List&lt;int[]&gt;) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;count&quot;, (long) comps.size());
+            List&lt;Object&gt; cl = new ArrayList&lt;&gt;();
+            for (int[] c : comps) {
+                cl.add(Json.intArrayToJson(c));
+            }
+            out.put(&quot;components&quot;, cl);
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static List&lt;int[]&gt; sccTarjan(Csr csr) {
+        int n = csr.n;
+        int[] disc = new int[n];
+        int[] low = new int[n];
+        Arrays.fill(disc, -1);
+        boolean[] onStack = new boolean[n];
+        int[] tarjanStack = new int[n];
+        int tsp = 0;
+        int[] frameNode = new int[n];
+        int[] framePos = new int[n];
+        int fsp = 0;
+        int indexCounter = 0;
+        List&lt;int[]&gt; components = new ArrayList&lt;&gt;();
+
+        for (int s = 0; s &lt; n; s++) {
+            if (disc[s] != -1) {
+                continue;
+            }
+            frameNode[fsp] = s;
+            framePos[fsp] = 0;
+            fsp++;
+            while (fsp &gt; 0) {
+                int top = fsp - 1;
+                int u = frameNode[top];
+                if (framePos[top] == 0) {
+                    disc[u] = indexCounter;
+                    low[u] = indexCounter;
+                    indexCounter++;
+                    tarjanStack[tsp++] = u;
+                    onStack[u] = true;
+                }
+                int pos = csr.starts[u] + framePos[top];
+                if (pos &lt; csr.starts[u + 1]) {
+                    framePos[top]++;
+                    int v = csr.to[pos];
+                    if (disc[v] == -1) {
+                        frameNode[fsp] = v;
+                        framePos[fsp] = 0;
+                        fsp++;
+                    } else if (onStack[v]) {
+                        low[u] = Math.min(low[u], disc[v]);
+                    }
+                } else {
+                    fsp--;
+                    if (fsp &gt; 0) {
+                        int parent = frameNode[fsp - 1];
+                        low[parent] = Math.min(low[parent], low[u]);
+                    }
+                    if (low[u] == disc[u]) {
+                        List&lt;Integer&gt; compList = new ArrayList&lt;&gt;();
+                        while (true) {
+                            int w = tarjanStack[--tsp];
+                            onStack[w] = false;
+                            compList.add(w);
+                            if (w == u) {
+                                break;
+                            }
+                        }
+                        int[] comp = new int[compList.size()];
+                        for (int idx = 0; idx &lt; comp.length; idx++) {
+                            comp[idx] = compList.get(idx);
+                        }
+                        Arrays.sort(comp);
+                        components.add(comp);
+                    }
+                }
+            }
+        }
+        components.sort((a, b) -&gt; Integer.compare(a[0], b[0]));
+        return components;
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>scc-tarjan/edge-parallel</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;directed&quot;: true,
+ &quot;graph&quot;: {
+  &quot;edges&quot;: [
+   [
+    0,
+    1,
+    5
+   ],
+   [
+    0,
+    1,
+    2
+   ],
+   [
+    1,
+    2,
+    1
+   ]
+  ],
+  &quot;n&quot;: 3
+ }
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;components&quot;: [
+  [
+   0
+  ],
+  [
+   1
+  ],
+  [
+   2
+  ]
+ ],
+ &quot;count&quot;: 3
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"graph": {...}, "directed": true}</code></li><li>output: <code>{"count": int, "components": [[int, ...], ...]}</code> — 각 성분 내부는 오름차순,</li></ul>
+<p>성분들은 <strong>첫 원소 기준 오름차순</strong>으로 정렬해서 낸다.</p>
+<ul><li>잰다: 전체</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -106,7 +106,512 @@ for i in 0 .. n-1:
 <p>둘 다 정답이다. 이 문제에서 "맞는 답"과 "빠른 답"은 다른 작업이고, 먼저 맞춘 뒤에 빠르게 하는 순서가 옳다. 느린 쪽 구현자는 그 사실을 감추지 않고 보고했다.</p>
 <h3 id="이-문제에서-가져갈-것">이 문제에서 가져갈 것</h3>
 <p>카테고리 제약은 <strong>역방향 무게 루프로 막을 수 없다.</strong> 그 루프는 "같은 물건을 두 번 담는 것"을 막을 뿐, "같은 카테고리의 <em>다른</em> 물건을 담는 것"은 못 막는다. 둘은 다른 문제인데 코드에서는 비슷해 보인다.</p>
-<p>그리고 더 큰 것: <strong>최적값이 맞다는 것은 선택이 맞다는 뜻이 아니다.</strong> 여러 최적해가 있는 문제를 낼 때 타이브레이크를 정하지 않으면, 서로 다른 여섯 답이 전부 "정답"이 된다. 정해두면 여섯이 같은 답을 내고, 그때부터 불일치는 버그를 가리킨다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 0/1 배낭에 상호배타 그룹 제약을 얹은 그룹 배낭(group knapsack).</p>
+<p>그리고 더 큰 것: <strong>최적값이 맞다는 것은 선택이 맞다는 뜻이 아니다.</strong> 여러 최적해가 있는 문제를 낼 때 타이브레이크를 정하지 않으면, 서로 다른 여섯 답이 전부 "정답"이 된다. 정해두면 여섯이 같은 답을 내고, 그때부터 불일치는 버그를 가리킨다.</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-warehouse-pack-go" aria-controls="panel-p-warehouse-pack-go" aria-selected="true">Go</button><button role="tab" id="tab-p-warehouse-pack-c" aria-controls="panel-p-warehouse-pack-c" aria-selected="false">C</button><button role="tab" id="tab-p-warehouse-pack-cpp" aria-controls="panel-p-warehouse-pack-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-warehouse-pack-rust" aria-controls="panel-p-warehouse-pack-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-warehouse-pack-python" aria-controls="panel-p-warehouse-pack-python" aria-selected="false">Python</button><button role="tab" id="tab-p-warehouse-pack-java" aria-controls="panel-p-warehouse-pack-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-warehouse-pack-go" aria-labelledby="tab-p-warehouse-pack-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_warehouse_pack.go</code> &middot; prepareWarehousePack, warehousePackSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_warehouse_pack.go#L83">GitHub 원본</a></p><pre><code>func prepareWarehousePack(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;items&quot;, &quot;capacity&quot;); err != nil {
+		return nil, err
+	}
+	var in warehousePackInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;items\&quot;:[[weight,value,category],...],\&quot;capacity\&quot;:int}: %w&quot;, err)
+	}
+	if in.Capacity &lt; 0 {
+		return nil, fmt.Errorf(&quot;capacity must be &gt;= 0, got %d&quot;, in.Capacity)
+	}
+	weights := make([]int64, len(in.Items))
+	values := make([]int64, len(in.Items))
+	categories := make([]int64, len(in.Items))
+	for i, it := range in.Items {
+		if len(it) != 3 {
+			return nil, fmt.Errorf(&quot;item %d: expected [weight,value,category], got %v&quot;, i, it)
+		}
+		if it[0] &lt; 1 {
+			return nil, fmt.Errorf(&quot;item %d: weight must be &gt;= 1, got %d&quot;, i, it[0])
+		}
+		if it[2] &lt; 0 {
+			return nil, fmt.Errorf(&quot;item %d: category must be &gt;= 0, got %d&quot;, i, it[2])
+		}
+		weights[i], values[i], categories[i] = it[0], it[1], it[2]
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		value, chosen := warehousePackSolve(weights, values, categories, in.Capacity)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;value&quot;: value, &quot;chosen&quot;: chosen}
+	}, nil
+}
+
+func warehousePackSolve(weights, values, categories []int64, capacity int64) (int64, []int) {
+	n := len(weights)
+	cap0 := int(capacity)
+
+	firstIndexOfCategory := make(map[int64]int, n)
+	membersOfCategory := make(map[int64][]int, n)
+	for i := 0; i &lt; n; i++ {
+		c := categories[i]
+		if cur, ok := firstIndexOfCategory[c]; !ok || i &lt; cur {
+			firstIndexOfCategory[c] = i
+		}
+		membersOfCategory[c] = append(membersOfCategory[c], i)
+	}
+
+	// dpSuffix[i] = best value achievable using items i..n-1, at most one per
+	// category among them. Non-representative positions ALIAS the next row
+	// (no allocation, no copy) rather than storing a redundant duplicate --
+	// so at most one fresh row is allocated per distinct category.
+	dpSuffix := make([][]int64, n+1)
+	dpSuffix[n] = make([]int64, cap0+1)
+	for i := n - 1; i &gt;= 0; i-- {
+		c := categories[i]
+		if firstIndexOfCategory[c] != i {
+			dpSuffix[i] = dpSuffix[i+1]
+			continue
+		}
+		base := dpSuffix[i+1]
+		row := make([]int64, cap0+1)
+		copy(row, base)
+		for _, x := range membersOfCategory[c] {
+			wx := int(weights[x])
+			if wx &gt; cap0 {
+				continue
+			}
+			for cc := wx; cc &lt;= cap0; cc++ {
+				if cand := values[x] + base[cc-wx]; cand &gt; row[cc] {
+					row[cc] = cand
+				}
+			}
+		}
+		dpSuffix[i] = row
+	}
+	totalValue := dpSuffix[0][cap0]
+
+	used := make(map[int64]bool, len(membersOfCategory))
+	chosen := make([]int, 0)
+	remCap, remVal := cap0, totalValue
+	for i := 0; i &lt; n; i++ {
+		c := categories[i]
+		if used[c] {
+			continue
+		}
+		wi := int(weights[i])
+		if wi &gt; remCap {
+			continue
+		}
+		excluded := make(map[int64]bool, len(used)+1)
+		for k := range used {
+			excluded[k] = true
+		}
+		excluded[c] = true
+		rest := groupSuffixValueAt(weights, values, categories, cap0, i+1, n, excluded)
+		if cand := values[i] + rest[remCap-wi]; cand == remVal {
+			chosen = append(chosen, i)
+			remCap -= wi
+			remVal -= values[i]
+			used[c] = true
+		}
+		// No match: move on with remCap/remVal unchanged. Safe because
+		// `rest` excludes c at every position within [i+1,n) -- taking a
+		// different item there can&#x27;t change what item i itself could have
+		// contributed, and c&#x27;s fate is retried at its next occurrence, if any.
+	}
+	sortInts(chosen)
+	return totalValue, chosen
+}</code></pre></div><div role="tabpanel" id="panel-p-warehouse-pack-c" aria-labelledby="tab-p-warehouse-pack-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; warehouse_parse, warehouse_free_input, warehouse_group_value, warehouse_run, warehouse_emit, warehouse_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L531">GitHub 원본</a></p><pre><code>static void *warehouse_parse(const JsonValue *input) {
+    const JsonValue *items_v = json_obj_get(input, &quot;items&quot;);
+    const JsonValue *cap_v = json_obj_get(input, &quot;capacity&quot;);
+    if (!json_is_array(items_v) || !json_is_int(cap_v)) { set_err(&quot;input.items (array) and input.capacity (int) required&quot;); return NULL; }
+    int64_t capacity = json_int(cap_v);
+    if (capacity &lt; 0) { set_err(&quot;input.capacity must be &gt;= 0&quot;); return NULL; }
+    size_t n = json_arr_len(items_v);
+    if (n == 0) { set_err(&quot;input.items must be non-empty&quot;); return NULL; }
+    WarehouseItem *items = xmalloc(n * sizeof(WarehouseItem));
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(items_v, i);
+        if (!json_is_array(e) || json_arr_len(e) != 3) { set_err(&quot;input.items[%zu] must be [weight,value,category]&quot;, i); free(items); return NULL; }
+        int64_t w = json_int(json_arr_get(e, 0));
+        int64_t v = json_int(json_arr_get(e, 1));
+        int64_t c = json_int(json_arr_get(e, 2));
+        if (w &lt; 1) { set_err(&quot;input.items[%zu].weight must be &gt;= 1&quot;, i); free(items); return NULL; }
+        if (v &lt; 0) { set_err(&quot;input.items[%zu].value must be &gt;= 0&quot;, i); free(items); return NULL; }
+        if (c &lt; 0) { set_err(&quot;input.items[%zu].category must be &gt;= 0&quot;, i); free(items); return NULL; }
+        items[i].weight = w;
+        items[i].value = v;
+        items[i].category = c;
+    }
+    WarehouseInput *in = xmalloc(sizeof(WarehouseInput));
+    in-&gt;items = items;
+    in-&gt;n = n;
+    in-&gt;capacity = capacity;
+    return in;
+}
+
+static void warehouse_free_input(void *p) { WarehouseInput *in = p; free(in-&gt;items); free(in); }
+
+static int64_t warehouse_group_value(WQItem *arr, size_t m, int64_t cap) {
+    if (m == 0 || cap &lt; 0) return cap &lt; 0 ? 0 : 0;
+    qsort(arr, m, sizeof(WQItem), cmp_wqitem_cat);
+    size_t stride = (size_t)cap + 1;
+    int64_t *dp = xcalloc(stride, sizeof(int64_t));
+    int64_t *prev = xmalloc(stride * sizeof(int64_t));
+    size_t i = 0;
+    while (i &lt; m) {
+        size_t j = i;
+        int64_t cat = arr[i].catIdx;
+        while (j &lt; m &amp;&amp; arr[j].catIdx == cat) j++;
+        memcpy(prev, dp, stride * sizeof(int64_t));
+        for (size_t k = i; k &lt; j; k++) {
+            int64_t w = arr[k].weight, v = arr[k].value;
+            if (w &lt;= cap) {
+                for (int64_t c = w; c &lt;= cap; c++) {
+                    int64_t cand = prev[c - w] + v;
+                    if (cand &gt; dp[c]) dp[c] = cand;
+                }
+            }
+        }
+        i = j;
+    }
+    int64_t result = dp[cap];
+    free(dp);
+    free(prev);
+    return result;
+}
+
+static int64_t warehouse_run(const void *vin, void **out) {
+    const WarehouseInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+    int64_t capacity = in-&gt;capacity;
+
+    /* Compact arbitrary (possibly sparse/large) category ids to [0,k). */
+    int64_t *cats_sorted = xmalloc((size_t)n * sizeof(int64_t));
+    for (int64_t i = 0; i &lt; n; i++) cats_sorted[i] = in-&gt;items[i].category;
+    qsort(cats_sorted, (size_t)n, sizeof(int64_t), cmp_i64_asc);
+    int64_t k = 0;
+    for (int64_t i = 0; i &lt; n; i++) {
+        if (i == 0 || cats_sorted[i] != cats_sorted[k - 1]) cats_sorted[k++] = cats_sorted[i];
+    }
+    int64_t *catIdx = xmalloc((size_t)n * sizeof(int64_t));
+    for (int64_t i = 0; i &lt; n; i++) {
+        int64_t lo = 0, hi = k - 1, found = -1;
+        int64_t target = in-&gt;items[i].category;
+        while (lo &lt;= hi) {
+            int64_t mid = lo + (hi - lo) / 2;
+            if (cats_sorted[mid] == target) { found = mid; break; }
+            else if (cats_sorted[mid] &lt; target) lo = mid + 1;
+            else hi = mid - 1;
+        }
+        catIdx[i] = found;
+    }
+    free(cats_sorted);
+
+    /* Global optimum value V. */
+    WQItem *all = xmalloc((size_t)n * sizeof(WQItem));
+    for (int64_t i = 0; i &lt; n; i++) { all[i].catIdx = catIdx[i]; all[i].weight = in-&gt;items[i].weight; all[i].value = in-&gt;items[i].value; }
+    int64_t V = warehouse_group_value(all, (size_t)n, capacity);
+    free(all);
+
+    /* Forward reconstruction: for each item in original index order,
+     * accept it iff doing so still leaves the exact remaining target
+     * achievable using later items, with every already-committed
+     * category AND this item&#x27;s own category excluded from that check. */
+    bool *used = xcalloc((size_t)k, sizeof(bool));
+    I64Vec chosen; i64v_init(&amp;chosen);
+    int64_t rem_cap = capacity, rem_val = V;
+    WQItem *buf = xmalloc((size_t)n * sizeof(WQItem));
+
+    for (int64_t i = 0; i &lt; n; i++) {
+        int64_t ci = catIdx[i];
+        if (used[ci]) continue;
+        int64_t w = in-&gt;items[i].weight, v = in-&gt;items[i].value;
+        if (w &gt; rem_cap) continue;
+        int64_t target = rem_val - v;
+        if (target &lt; 0) continue;
+        int64_t new_cap = rem_cap - w;
+
+        size_t m = 0;
+        for (int64_t j = i + 1; j &lt; n; j++) {
+            int64_t cj = catIdx[j];
+            if (cj == ci || used[cj]) continue;
+            buf[m].catIdx = cj;
+            buf[m].weight = in-&gt;items[j].weight;
+            buf[m].value = in-&gt;items[j].value;
+            m++;
+        }
+        int64_t achievable = warehouse_group_value(buf, m, new_cap);
+        if (achievable == target) {
+            i64v_push(&amp;chosen, i);
+            rem_cap = new_cap;
+            rem_val = target;
+            used[ci] = true;
+        }
+    }
+    free(buf);
+    free(used);
+    free(catIdx);
+
+    int64_t t1 = now_ns();
+    WarehouseResult *r = xmalloc(sizeof(WarehouseResult));
+    r-&gt;value = V;
+    r-&gt;chosen = chosen.data;
+    r-&gt;chosen_len = chosen.len;
+    *out = r;
+    return t1 - t0;
+}
+
+static void warehouse_emit(JsonWriter *w, const void *vr) {
+    const WarehouseResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;chosen&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;chosen_len; i++) { jw_sep(w); jw_int(w, r-&gt;chosen[i]); }
+    jw_arr_end(w);
+    jw_sep(w); jw_key(w, &quot;value&quot;); jw_int(w, r-&gt;value);
+    jw_obj_end(w);
+}
+
+static void warehouse_free_result(void *vr) { WarehouseResult *r = vr; free(r-&gt;chosen); free(r); }</code></pre></div><div role="tabpanel" id="panel-p-warehouse-pack-cpp" aria-labelledby="tab-p-warehouse-pack-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems3.cpp</code> &middot; parseWarehousePackInput, warehousePackBody, serializeWarehousePackResult, run_warehouse_pack &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems3.cpp#L108">GitHub 원본</a></p><pre><code>WarehousePackInput parseWarehousePackInput(const json::Value&amp; input) {
+    WarehousePackInput in;
+    for (const auto&amp; entry : input.at(&quot;items&quot;).items()) {
+        const auto&amp; triple = entry.items();
+        if (triple.size() != 3) {
+            throw json::SchemaError(&quot;warehouse-pack item must be [weight, value, category]&quot;);
+        }
+        const Int w = triple[0].asInt();
+        if (w &lt; 1) throw json::SchemaError(&quot;warehouse-pack weight must be &gt;= 1&quot;);
+        in.weight.push_back(w);
+        in.value.push_back(triple[1].asInt());
+        in.category.push_back(triple[2].asInt());
+    }
+    in.capacity = input.at(&quot;capacity&quot;).asInt();
+    if (in.capacity &lt; 1) throw json::SchemaError(&quot;warehouse-pack capacity must be &gt;= 1&quot;);
+    return in;
+}
+
+WarehousePackResult warehousePackBody(const WarehousePackInput&amp; in) {
+    const std::size_t n = in.weight.size();
+    std::vector&lt;std::pair&lt;Int, Int&gt;&gt; weightValue(n);
+    for (std::size_t i = 0; i &lt; n; ++i) weightValue[i] = {in.weight[i], in.value[i]};
+
+    WarehousePackResult r;
+    {
+        std::unordered_set&lt;Int&gt; none;
+        const std::vector&lt;Int&gt; full = groupKnapsackDp(weightValue, in.category, none, in.capacity);
+        r.value = full[static_cast&lt;std::size_t&gt;(in.capacity)];
+    }
+
+    Int remainingTarget = r.value;
+    Int remainingCap = in.capacity;
+    std::unordered_set&lt;Int&gt; used;
+    for (std::size_t i = 0; i &lt; n; ++i) {
+        if (used.count(in.category[i]) != 0) continue;
+        if (in.weight[i] &gt; remainingCap) continue;
+        if (in.value[i] &gt; remainingTarget) continue;
+        const Int suffixCap = remainingCap - in.weight[i];
+        const Int need = remainingTarget - in.value[i];
+
+        std::vector&lt;std::pair&lt;Int, Int&gt;&gt; rest(weightValue.begin() + static_cast&lt;long&gt;(i) + 1, weightValue.end());
+        std::vector&lt;Int&gt; restCategory(in.category.begin() + static_cast&lt;long&gt;(i) + 1, in.category.end());
+        // Checking &quot;does taking item i still reach the target&quot; must exclude
+        // item i&#x27;s OWN category from the hypothetical suffix, not just the
+        // categories already confirmed used -- otherwise the suffix could
+        // (wrongly) count a different item of the same category alongside
+        // item i, double-using that category and inflating the achievable
+        // estimate. (Confirmed by brute-force divergence during dev: this
+        // exact gap made every check silently fail on a 40-category input.)
+        std::unordered_set&lt;Int&gt; excludedForCheck = used;
+        excludedForCheck.insert(in.category[i]);
+        const std::vector&lt;Int&gt; achievable = groupKnapsackDp(rest, restCategory, excludedForCheck, suffixCap);
+        if (achievable[static_cast&lt;std::size_t&gt;(suffixCap)] == need) {
+            r.chosen.push_back(static_cast&lt;Int&gt;(i));
+            remainingTarget = need;
+            remainingCap = suffixCap;
+            used.insert(in.category[i]);
+        }
+    }
+    return r;
+}
+
+json::Value serializeWarehousePackResult(const WarehousePackResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;value&quot;, json::Value::integer(r.value));
+    json::Value chosen = json::Value::array();
+    for (const Int idx : r.chosen) chosen.push(json::Value::integer(idx));
+    out.set(&quot;chosen&quot;, std::move(chosen));
+    return out;
+}
+
+json::Value run_warehouse_pack(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;WarehousePackInput, WarehousePackResult&gt;(
+        input, repeat, warmup, ns, parseWarehousePackInput, warehousePackBody, serializeWarehousePackResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-warehouse-pack-rust" aria-labelledby="tab-p-warehouse-pack-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/warehouse_pack.rs</code> &middot; warehouse_pack &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/warehouse_pack.rs#L71">GitHub 원본</a></p><pre><code>pub fn warehouse_pack(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let items = parse_items(get(input, &quot;items&quot;)?)?;
+    let capacity = as_usize(get(input, &quot;capacity&quot;)?)?;
+
+    let ((value, chosen), ns) = time_repeats(warmup, repeat, || {
+        let triples: Vec&lt;(i64, i64, i64)&gt; = items
+            .iter()
+            .map(|it| (it.weight, it.value, it.category))
+            .collect();
+
+        let total_value = group_value(&amp;triples, capacity);
+
+        let mut used_category: std::collections::HashSet&lt;i64&gt; = std::collections::HashSet::new();
+        let mut remaining = capacity;
+        let mut target = total_value;
+        let mut chosen: Vec&lt;usize&gt; = Vec::new();
+
+        for (i, &amp;(w, v, c)) in triples.iter().enumerate() {
+            if used_category.contains(&amp;c) {
+                continue;
+            }
+            if w &lt; 0 || (w as u64) &gt; remaining as u64 {
+                continue;
+            }
+            let ws = w as usize;
+            // exclude both already-committed categories AND this item&#x27;s own
+            // category (it is being tentatively spent right now, so no other
+            // occurrence of the same category may also be counted)
+            let rest: Vec&lt;(i64, i64, i64)&gt; = triples[i + 1..]
+                .iter()
+                .filter(|&amp;&amp;(_, _, c2)| c2 != c &amp;&amp; !used_category.contains(&amp;c2))
+                .copied()
+                .collect();
+            let achievable = v + group_value(&amp;rest, remaining - ws);
+            if achievable == target {
+                chosen.push(i);
+                used_category.insert(c);
+                remaining -= ws;
+                target = achievable - v;
+            }
+        }
+
+        (total_value, chosen)
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;value&quot;.into(), Value::from(value));
+    out.insert(&quot;chosen&quot;.into(), usize_arr(&amp;chosen));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-warehouse-pack-python" aria-labelledby="tab-p-warehouse-pack-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; p_warehouse_pack, _warehouse_pack &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L250">GitHub 원본</a></p><pre><code>def p_warehouse_pack(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    raw_items = as_list(d.get(&quot;items&quot;), &quot;input.items must be a list&quot;)
+    items: list[tuple[int, int, int]] = []
+    for item in raw_items:
+        triple = as_list(item, &quot;each item must be [weight, value, category]&quot;)
+        require(len(triple) == 3, &quot;each item must have exactly 3 elements&quot;)
+        w = as_int(triple[0], &quot;weight must be an int&quot;)
+        v = as_int(triple[1], &quot;value must be an int&quot;)
+        c = as_int(triple[2], &quot;category must be an int&quot;)
+        require(w &gt;= 1, &quot;weight must be &gt;= 1&quot;)
+        require(v &gt;= 0, &quot;value must be &gt;= 0&quot;)
+        require(c &gt;= 0, &quot;category must be &gt;= 0&quot;)
+        items.append((w, v, c))
+    capacity = as_int(d.get(&quot;capacity&quot;), &quot;input.capacity must be an int&quot;)
+    require(capacity &gt;= 0, &quot;input.capacity must be &gt;= 0&quot;)
+    value, chosen = _warehouse_pack(items, capacity)
+    return {&quot;value&quot;: value, &quot;chosen&quot;: chosen}
+
+def _warehouse_pack(items: list[tuple[int, int, int]], capacity: int) -&gt; tuple[int, list[int]]:
+    n = len(items)
+    if n == 0:
+        return 0, []
+    value = _group_knapsack_value(items, capacity)
+
+    # Forward reconstruction over RAW index order (the tie-break this problem
+    # actually needs: prefer the smallest original index whenever including it
+    # still leaves an optimal completion). A single category-block canonical
+    # order applied once is NOT sufficient here — unlike plain 0/1 knapsack,
+    # &quot;categories before the current one in canonical order&quot; can still have
+    # undecided occurrences strictly after the current raw position, so the
+    # suffix relevant to a raw-index decision must be recomputed, restricted to
+    # &quot;items after the current position&quot;, every time an inclusion changes what&#x27;s
+    # available.
+    chosen: list[int] = []
+    remaining = capacity
+    target = value
+    used_categories: set[int] = set()
+    table, cat_index, categories, by_category = _restricted_suffix_by_category(
+        items, 0, capacity, used_categories)
+    table_start = 0
+    for i in range(n):
+        wt, val, cat = items[i]
+        if cat in used_categories or wt &gt; remaining:
+            continue
+        if table_start != i:
+            table, cat_index, categories, by_category = _restricted_suffix_by_category(
+                items, i, capacity, used_categories)
+            table_start = i
+        idx = cat_index[cat]  # item i itself is in items[i:], so cat is always present
+        rest = _value_excluding_category(items, table, categories, by_category, idx,
+                                          capacity)[remaining - wt]
+        if val + rest == target:
+            chosen.append(i)
+            used_categories.add(cat)
+            remaining -= wt
+            target = rest
+    chosen.sort()
+    return value, chosen
+
+
+# ---------------------------------------------------------------------------
+# p-ribbon-cut — binary search on the answer
+# ---------------------------------------------------------------------------</code></pre></div><div role="tabpanel" id="panel-p-warehouse-pack-java" aria-labelledby="tab-p-warehouse-pack-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; prepareWarehousePack, computeWarehousePack &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L372">GitHub 원본</a></p><pre><code>    static Prepared prepareWarehousePack(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        List&lt;Object&gt; itemsJson = Json.asArray(Json.get(in, &quot;items&quot;));
+        int n = itemsJson.size();
+        long[] weight = new long[n];
+        long[] value = new long[n];
+        int[] category = new int[n];
+        for (int i = 0; i &lt; n; i++) {
+            List&lt;Object&gt; triple = Json.asArray(itemsJson.get(i));
+            weight[i] = Json.asLong(triple.get(0));
+            value[i] = Json.asLong(triple.get(1));
+            category[i] = Json.asInt(triple.get(2));
+        }
+        int capacity = Json.asInt(Json.get(in, &quot;capacity&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeWarehousePack(weight, value, category, capacity);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Object[] res = (Object[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;value&quot;, (Long) res[0]);
+            out.put(&quot;chosen&quot;, Json.intArrayToJson((int[]) res[1]));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static Object[] computeWarehousePack(long[] weight, long[] value, int[] category, int capacity) {
+        int n = weight.length;
+        long[] full = groupKnapsackValue(weight, value, category, 0, n, capacity, null);
+        long best = full[capacity];
+
+        List&lt;Integer&gt; chosen = new ArrayList&lt;&gt;();
+        Set&lt;Integer&gt; usedCategories = new HashSet&lt;&gt;();
+        int remainingCap = capacity;
+        long remainingTarget = best;
+        for (int i = 0; i &lt; n; i++) {
+            if (usedCategories.contains(category[i])) {
+                continue;
+            }
+            int w = (int) weight[i];
+            if (w &gt; remainingCap) {
+                continue;
+            }
+            Set&lt;Integer&gt; exclusion = new HashSet&lt;&gt;(usedCategories);
+            exclusion.add(category[i]);
+            long[] suf = groupKnapsackValue(weight, value, category, i + 1, n, remainingCap - w, exclusion);
+            if (value[i] + suf[remainingCap - w] == remainingTarget) {
+                chosen.add(i);
+                usedCategories.add(category[i]);
+                remainingCap -= w;
+                remainingTarget -= value[i];
+            }
+        }
+        int[] result = new int[chosen.size()];
+        for (int i = 0; i &lt; result.length; i++) {
+            result[i] = chosen.get(i);
+        }
+        return new Object[]{best, result};
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 0/1 배낭에 상호배타 그룹 제약을 얹은 그룹 배낭(group knapsack).</p>
 <p>값을 최대화하는 부분집합을 무게 상한 아래에서 고르는 형태 자체는 <code>knapsack-01</code>과 같은 가족이다. 이 문제가 그 위에 재출제로서 성립하는 근거는 세 가지다.</p>
 <p><strong>(a) 배경이 새롭다.</strong> 화물칸에 물건을 싣는 설정과 "같은 카테고리에서는 통관상 하나만"이라는 제약은 표면적인 이야기고, 알고리즘 뼈대와는 독립적으로 갈아 끼운 것이다.</p>
 <p><strong>(b) 추가된 제약이 풀이의 모양을 실제로 바꾼다 - 이 항목이 이 문제에서 특히 강하다.</strong> 평범한 0/1 배낭은 무게 루프를 역방향(<code>capacity</code>에서 <code>weight</code>까지 내려가며)으로 돌려서 "같은 물건을 두 번 담는 것"을 막는다. 카테고리 제약이 붙으면 이 방어가 통하지 않는다. 역방향 루프가 막는 것은 정확히 "같은 인덱스를 재사용하는 것"뿐이고, "같은 카테고리의 <strong>다른</strong> 물건을 담는 것"은 전혀 다른 문제라서 그 루프로는 못 막는다. 그래서 바깥 루프를 카테고리 단위로 다시 짜고, 한 카테고리를 처리하는 동안에는 그 카테고리에 들어가기 전 시점의 DP 표(스냅샷)를 읽어야 한다 - 물건 단위 루프를 카테고리 단위 루프로 바꾸는 것은 사소한 변형이 아니라 알고리즘의 불변식 자체를 바꾸는 일이다.</p>

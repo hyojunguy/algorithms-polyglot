@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>최장 증가 부분 수열 — algorithms-polyglot</title>
+<meta name="description" content="최장 증가 부분 수열(lis) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="최장 증가 부분 수열 — algorithms-polyglot">
+<meta property="og:description" content="최장 증가 부분 수열(lis) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Dynamic Programming &middot; <code>lis</code></p>
+  <h1>최장 증가 부분 수열</h1>
+  <p class="lede"><code>O(n log n)</code> <span class="tag medium">MEDIUM</span>
+   &middot; Longest Increasing Subsequence(LC300) 자체, Russian Doll Envelopes(LC354), Number of Longest Increasing Subsequence(LC673), Maximum Length of Pair Chain(LC646). &quot;1000개 문제 중 가장 흥미로운 문제&quot;라는 평가가 있을 정도로 유명하지만 실제 출제 빈도 데이터는 확인 안 됨(일화적).</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>정수 배열이 주어졌을 때, 원래 순서를 유지하면서 값이 계속 증가하는 부분 수열 중 가장 긴 것의 길이를 구하는 문제입니다. 부분 수열은 연속일 필요가 없고 인덱스 순서만 지키면 됩니다. 출력은 보통 길이 하나의 정수이지만, 실제 수열 자체를 복원해야 하는 변형도 자주 등장합니다. 코딩테스트에서는 스케줄링, 재고 정렬, 박스 쌓기처럼 단조 증가하는 구간을 찾는 문제의 뼈대로 자주 나타납니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>가장 직관적인 접근은 <code>dp[i]</code>를 인덱스 <code>i</code>에서 끝나는 최장 증가 부분 수열의 길이로 정의하는 것입니다. 각 <code>i</code>에 대해 그보다 앞선 모든 <code>j</code>를 확인해 <code>arr[j] &lt; arr[i]</code>이면서 <code>dp[j]</code>가 최대인 곳에 현재 원소를 이어 붙입니다. 이 방식은 두 겹의 반복문으로 자연스럽게 구현되고 점화식이 그대로 코드가 되기 때문에 이해하기는 쉽지만, 모든 쌍을 비교하므로 느립니다.</p>
+<p>더 빠른 방법은 발상을 완전히 바꿔서, 길이별로 만들 수 있는 가장 작은 끝값을 유지하는 꼬리 배열을 씁니다. 새 원소가 들어올 때마다 이 꼬리 배열에서 그 원소보다 크거나 같은 첫 위치를 이분 탐색으로 찾아 교체하거나, 모든 값보다 크면 배열 끝에 추가합니다. 여기서 중요한 점은 이 꼬리 배열 자체가 실제 최장 증가 부분 수열은 아니라는 것입니다. 각 위치가 그 길이로 끝날 수 있는 가장 작은 값을 보관할 뿐이며, 배열의 최종 길이가 곧 답이 됩니다. 값을 교체해도 배열이 정렬 상태를 유지하기 때문에 이분 탐색이 계속 유효합니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>이분 탐색 버전은 배열을 한 번만 순회하면서 각 원소마다 꼬리 배열에 대해 이분 탐색을 수행합니다. 원소 수가 <code>n</code>개이고 꼬리 배열의 길이도 최대 <code>n</code>이므로, 탐색 하나의 비용은 로그 시간이고 전체는 <code>n</code>번의 탐색을 곱한 값이 되어 <code>O(n log n)</code>이 나옵니다. 반면 이중 반복문 버전은 각 원소가 자신보다 앞선 모든 원소를 다시 확인해야 하므로 상태 수 <code>n</code>에 전이 비용 <code>n</code>이 곱해져 <code>O(n^2)</code>이 됩니다. 같은 문제를 상태 정의만 바꿔서 전이 비용을 로그 수준으로 낮춘 셈입니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>실제 수열을 복원하려면 꼬리 배열만으로는 부족하고, 각 원소가 교체될 때 그 이전 원소의 인덱스를 별도로 기록해 두어야 역추적이 가능합니다.</li><li>이분 탐색에서 엄격한 증가와 비감소를 혼동하기 쉽습니다. 같은 값을 허용하는 비감소 수열을 원한다면 탐색 경계 조건을 반대로 바꿔야 합니다.</li><li>빈 배열이나 원소가 하나뿐인 경계 조건을 놓치면 길이 0이나 초기화 오류로 이어질 수 있습니다.</li><li>이중 반복문 방식과 이분 탐색 방식은 답은 같지만 내부 구조가 완전히 다르므로, 복원 로직을 짤 때 어느 버전을 기준으로 설계했는지 헷갈리지 않아야 합니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-lis-go" aria-controls="panel-lis-go" aria-selected="true">Go</button><button role="tab" id="tab-lis-c" aria-controls="panel-lis-c" aria-selected="false">C</button><button role="tab" id="tab-lis-cpp" aria-controls="panel-lis-cpp" aria-selected="false">C++</button><button role="tab" id="tab-lis-rust" aria-controls="panel-lis-rust" aria-selected="false">Rust</button><button role="tab" id="tab-lis-python" aria-controls="panel-lis-python" aria-selected="false">Python</button><button role="tab" id="tab-lis-java" aria-controls="panel-lis-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-lis-go" aria-labelledby="tab-lis-go" tabindex="0"><p class="meta codesrc"><code>impl/go/dp.go</code> &middot; prepareLIS, lisSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/dp.go#L13">GitHub 원본</a></p><pre><code>func prepareLIS(raw json.RawMessage) (preparedRun, error) {
+	in, err := parseIntArray(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		length, seq := lisSolve(in.A)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;length&quot;: length, &quot;sequence&quot;: seq}
+	}, nil
+}
+
+func lisSolve(a []int64) (int, []int64) {
+	n := len(a)
+	if n == 0 {
+		return 0, make([]int64, 0)
+	}
+	neg := make([]int64, n)
+	for k := 0; k &lt; n; k++ {
+		neg[k] = -a[n-1-k]
+	}
+	lens := increasingEndingLengths(neg)
+	g := make([]int, n)
+	for i := 0; i &lt; n; i++ {
+		g[i] = lens[n-1-i]
+	}
+	length := 0
+	for _, v := range g {
+		if v &gt; length {
+			length = v
+		}
+	}
+
+	seq := make([]int64, 0, length)
+	rem := length
+	lastVal := int64(math.MinInt64)
+	for i := 0; i &lt; n &amp;&amp; rem &gt; 0; i++ {
+		if g[i] == rem &amp;&amp; a[i] &gt; lastVal {
+			seq = append(seq, a[i])
+			lastVal = a[i]
+			rem--
+		}
+	}
+	return length, seq
+}</code></pre></div><div role="tabpanel" id="panel-lis-c" aria-labelledby="tab-lis-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/dp.c</code> &middot; lis_parse, lis_free_input, lis_ending_lengths, lis_run, lis_emit, lis_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/dp.c#L20">GitHub 원본</a></p><pre><code>static void *lis_parse(const JsonValue *input) {
+    const JsonValue *a_v = json_obj_get(input, &quot;a&quot;);
+    if (!json_is_array(a_v)) { set_err(&quot;input.a must be an array of integers&quot;); return NULL; }
+    size_t n = json_arr_len(a_v);
+    LisInput *in = xmalloc(sizeof(LisInput));
+    in-&gt;n = n;
+    in-&gt;a = xmalloc(n * sizeof(int64_t));
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(a_v, i);
+        if (!json_is_int(e)) { set_err(&quot;input.a[%zu] must be an integer&quot;, i); free(in-&gt;a); free(in); return NULL; }
+        in-&gt;a[i] = json_int(e);
+    }
+    return in;
+}
+
+static void lis_free_input(void *p) { LisInput *in = p; free(in-&gt;a); free(in); }
+
+static void lis_ending_lengths(const int64_t *arr, int64_t n, int64_t *out_len) {
+    if (n &lt;= 0) return;
+    int64_t *tail_val = xmalloc((size_t)n * sizeof(int64_t));
+    int64_t len = 0;
+    for (int64_t i = 0; i &lt; n; i++) {
+        int64_t lo = 0, hi = len;
+        while (lo &lt; hi) {
+            int64_t mid = lo + (hi - lo) / 2;
+            if (tail_val[mid] &gt;= arr[i]) hi = mid; else lo = mid + 1;
+        }
+        out_len[i] = lo + 1;
+        tail_val[lo] = arr[i];
+        if (lo == len) len++;
+    }
+    free(tail_val);
+}
+
+static int64_t lis_run(const void *vin, void **out) {
+    const LisInput *in = vin;
+    int64_t n = (int64_t)in-&gt;n;
+    int64_t t0 = now_ns();
+
+    int64_t *after = xmalloc((size_t)(n &gt; 0 ? n : 1) * sizeof(int64_t));
+    int64_t length = 0;
+    if (n &gt; 0) {
+        /* after[i] = length of the longest strictly increasing run
+         * *starting* at i. Get it by running the &quot;ending length&quot;
+         * routine on the array reversed-and-negated, then mapping back:
+         * a strictly increasing run in that transformed array, read
+         * backwards, is exactly a strictly increasing run in `a` that
+         * starts where the transformed run ends. */
+        int64_t *rev_neg = xmalloc((size_t)n * sizeof(int64_t));
+        for (int64_t i = 0; i &lt; n; i++) rev_neg[i] = -in-&gt;a[n - 1 - i];
+        int64_t *end_len_rev = xmalloc((size_t)n * sizeof(int64_t));
+        lis_ending_lengths(rev_neg, n, end_len_rev);
+        for (int64_t i = 0; i &lt; n; i++) {
+            after[i] = end_len_rev[n - 1 - i];
+            if (after[i] &gt; length) length = after[i];
+        }
+        free(rev_neg);
+        free(end_len_rev);
+    }
+
+    int64_t *sequence = length &gt; 0 ? xmalloc((size_t)length * sizeof(int64_t)) : NULL;
+    if (length &gt; 0) {
+        /* Bucket indices by their `after` value so we can activate,
+         * before processing step t (feasibility threshold L-t), exactly
+         * the indices that newly qualify. */
+        I64Vec *buckets = xcalloc((size_t)(length + 1), sizeof(I64Vec));
+        for (int64_t v = 0; v &lt;= length; v++) i64v_init(&amp;buckets[v]);
+        for (int64_t i = 0; i &lt; n; i++) i64v_push(&amp;buckets[after[i]], i);
+
+        MaxSegTree seg = segtree_create(n);
+        int64_t next_bucket_to_add = length;
+        int64_t prev_idx = -1;
+        bool have_prev_val = false;
+        int64_t prev_val = 0;
+        for (int64_t t = 0; t &lt; length; t++) {
+            int64_t threshold = length - t;
+            while (next_bucket_to_add &gt;= threshold) {
+                I64Vec *b = &amp;buckets[next_bucket_to_add];
+                for (size_t k = 0; k &lt; b-&gt;len; k++) segtree_activate(&amp;seg, b-&gt;data[k], in-&gt;a[b-&gt;data[k]]);
+                next_bucket_to_add--;
+            }
+            int64_t idx = segtree_leftmost(&amp;seg, prev_idx + 1, n - 1, have_prev_val, prev_val);
+            sequence[t] = idx;
+            prev_idx = idx;
+            prev_val = in-&gt;a[idx];
+            have_prev_val = true;
+        }
+        for (int64_t v = 0; v &lt;= length; v++) i64v_free(&amp;buckets[v]);
+        free(buckets);
+        segtree_free(&amp;seg);
+        /* sequence[] holds indices during the tie-break search above
+         * (the lexicographically-smallest-index rule genuinely operates
+         * on indices), but spec/SCHEMAS.md&#x27;s output field is the chosen
+         * *values*, in order - map in place now that the index sequence
+         * is final. */
+        for (int64_t t = 0; t &lt; length; t++) sequence[t] = in-&gt;a[sequence[t]];
+    }
+    free(after);
+
+    int64_t t1 = now_ns();
+    LisResult *r = xmalloc(sizeof(LisResult));
+    r-&gt;length = length;
+    r-&gt;sequence = sequence;
+    r-&gt;seq_len = (size_t)length;
+    *out = r;
+    return t1 - t0;
+}
+
+static void lis_emit(JsonWriter *w, const void *vr) {
+    const LisResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;length&quot;); jw_int(w, r-&gt;length);
+    jw_sep(w); jw_key(w, &quot;sequence&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;seq_len; i++) { jw_sep(w); jw_int(w, r-&gt;sequence[i]); }
+    jw_arr_end(w);
+    jw_obj_end(w);
+}
+
+static void lis_free_result(void *vr) { LisResult *r = vr; free(r-&gt;sequence); free(r); }</code></pre></div><div role="tabpanel" id="panel-lis-cpp" aria-labelledby="tab-lis-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/dp.cpp</code> &middot; parseLisInput, lisBody, serializeLisResult, run_lis &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/dp.cpp#L52">GitHub 원본</a></p><pre><code>LisInput parseLisInput(const json::Value&amp; input) {
+    LisInput in;
+    in.a = parseIntArray(input.at(&quot;a&quot;));
+    return in;
+}
+
+LisResult lisBody(const LisInput&amp; in) {
+    LisResult r;
+    const std::size_t n = in.a.size();
+    if (n == 0) return r;
+
+    std::vector&lt;Int&gt; sortedVals = in.a;
+    std::sort(sortedVals.begin(), sortedVals.end());
+    sortedVals.erase(std::unique(sortedVals.begin(), sortedVals.end()), sortedVals.end());
+    const std::size_t m = sortedVals.size();
+    const auto rankOf = [&amp;](Int v) -&gt; std::size_t {
+        return static_cast&lt;std::size_t&gt;(std::lower_bound(sortedVals.begin(), sortedVals.end(), v) -
+                                         sortedVals.begin());
+    };
+
+    std::vector&lt;Int&gt; lenEnd(n, 0);
+    std::vector&lt;Int&gt; lenStart(n, 0);
+
+    {
+        FenwickMax fwd(m);
+        for (std::size_t i = 0; i &lt; n; ++i) {
+            const std::size_t rk = rankOf(in.a[i]);
+            lenEnd[i] = fwd.queryPrefix(rk) + 1;
+            fwd.update(rk, lenEnd[i]);
+        }
+    }
+
+    Int length = 0;
+    for (const Int v : lenEnd) length = std::max(length, v);
+
+    {
+        FenwickMax bwd(m);
+        for (std::size_t idx = n; idx-- &gt; 0;) {
+            const std::size_t rk = rankOf(in.a[idx]);
+            const std::size_t flipped = (m - 1) - rk;
+            lenStart[idx] = bwd.queryPrefix(flipped) + 1;
+            bwd.update(flipped, lenStart[idx]);
+        }
+    }
+
+    r.length = length;
+    Int need = 1;
+    Int lastVal = 0;
+    bool haveLast = false;
+    for (std::size_t i = 0; i &lt; n &amp;&amp; need &lt;= length; ++i) {
+        if (lenEnd[i] == need &amp;&amp; lenStart[i] == length - need + 1 &amp;&amp; (!haveLast || in.a[i] &gt; lastVal)) {
+            r.sequence.push_back(in.a[i]);
+            lastVal = in.a[i];
+            haveLast = true;
+            ++need;
+        }
+    }
+    return r;
+}
+
+json::Value serializeLisResult(const LisResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;length&quot;, json::Value::integer(r.length));
+    json::Value seq = json::Value::array();
+    for (const Int v : r.sequence) seq.push(json::Value::integer(v));
+    out.set(&quot;sequence&quot;, std::move(seq));
+    return out;
+}
+
+json::Value run_lis(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;LisInput, LisResult&gt;(input, repeat, warmup, ns, parseLisInput, lisBody,
+                                          serializeLisResult);
+}</code></pre></div><div role="tabpanel" id="panel-lis-rust" aria-labelledby="tab-lis-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/dp.rs</code> &middot; lis &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/dp.rs#L30">GitHub 원본</a></p><pre><code>pub fn lis(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let a = int_array(get(input, &quot;a&quot;)?)?;
+
+    let (idxs, ns) = time_repeats(warmup, repeat, || {
+        let n = a.len();
+        if n == 0 {
+            return Vec::new();
+        }
+        let l = patience_lengths(&amp;a);
+        let rev_neg: Vec&lt;i64&gt; = a.iter().rev().map(|&amp;v| -v).collect();
+        let l_prime = patience_lengths(&amp;rev_neg);
+        let r: Vec&lt;i32&gt; = (0..n).map(|i| l_prime[n - 1 - i]).collect();
+        let k = *l.iter().max().unwrap();
+
+        let mut seq = Vec::new();
+        let mut next_layer = 1i32;
+        for i in 0..n {
+            if next_layer &gt; k {
+                break;
+            }
+            if l[i] == next_layer &amp;&amp; l[i] + r[i] - 1 == k {
+                seq.push(i);
+                next_layer += 1;
+            }
+        }
+        seq
+    });
+
+    let values: Vec&lt;i64&gt; = idxs.iter().map(|&amp;i| a[i]).collect();
+    let mut out = Out::new();
+    out.insert(&quot;length&quot;.into(), Value::from(values.len() as i64));
+    out.insert(&quot;sequence&quot;.into(), i64_arr(&amp;values));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-lis-python" aria-labelledby="tab-lis-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/dp.py</code> &middot; lis, _lis &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/dp.py#L15">GitHub 원본</a></p><pre><code>def lis(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    a = int_list(d.get(&quot;a&quot;), &quot;input.a must be a list of ints&quot;)
+    length, seq = _lis(a)
+    return {&quot;length&quot;: length, &quot;sequence&quot;: seq}
+
+def _lis(a: list[int]) -&gt; tuple[int, list[int]]:
+    n = len(a)
+    if n == 0:
+        return 0, []
+    # b[i] = length of the longest strictly-increasing run of `a` STARTING at i. Get it
+    # by running the &quot;ending length&quot; routine on the reverse-negated array: a strictly
+    # increasing run starting at i in `a`, read backwards and sign-flipped, becomes a
+    # strictly increasing run ending at (n-1-i) in that transformed array.
+    transformed = [-a[n - 1 - k] for k in range(n)]
+    h = _ending_lengths(transformed)
+    b = [h[n - 1 - i] for i in range(n)]
+    total = max(b)
+    chosen: list[int] = []
+    pointer = 0
+    last_val: int | None = None
+    # The pointer only ever advances, so this reconstruction is O(n) total even though
+    # it runs once per output element (amortized, not O(n) per element).
+    for k in range(1, total + 1):
+        need = total - k + 1
+        while not (pointer &lt; n and (last_val is None or a[pointer] &gt; last_val)
+                   and b[pointer] &gt;= need):
+            pointer += 1
+        chosen.append(pointer)
+        last_val = a[pointer]
+        pointer += 1
+    return total, [a[i] for i in chosen]</code></pre></div><div role="tabpanel" id="panel-lis-java" aria-labelledby="tab-lis-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Dp.java</code> &middot; prepareLis, computeLis &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Dp.java#L27">GitHub 원본</a></p><pre><code>    static Prepared prepareLis(Object input) {
+        long[] a = Json.toLongArray(Json.get(Json.asObject(input), &quot;a&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeLis(a);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Object[] res = (Object[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;length&quot;, ((Integer) res[0]).longValue());
+            out.put(&quot;sequence&quot;, Json.longArrayToJson((long[]) res[1]));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static Object[] computeLis(long[] a) {
+        int n = a.length;
+        if (n == 0) {
+            return new Object[]{0, new long[0]};
+        }
+        long[] sortedUnique = a.clone();
+        Arrays.sort(sortedUnique);
+        int m = 0;
+        for (int i = 0; i &lt; n; i++) {
+            if (i == 0 || sortedUnique[i] != sortedUnique[m - 1]) {
+                sortedUnique[m++] = sortedUnique[i];
+            }
+        }
+        int[] fenwick = new int[m + 1];
+        int[] lenFrom = new int[n];
+        for (int i = n - 1; i &gt;= 0; i--) {
+            int rank = lowerBound(sortedUnique, m, a[i]) + 1;
+            int invRank = m - rank + 1;
+            int best = fenwickQuery(fenwick, invRank - 1);
+            lenFrom[i] = best + 1;
+            fenwickUpdate(fenwick, invRank, lenFrom[i], m);
+        }
+        int maxLen = 0;
+        for (int v : lenFrom) {
+            maxLen = Math.max(maxLen, v);
+        }
+        long[] seq = new long[maxLen];
+        int remaining = maxLen;
+        int idx = 0;
+        long lastVal = Long.MIN_VALUE;
+        for (int i = 0; i &lt; n &amp;&amp; remaining &gt; 0; i++) {
+            if (lenFrom[i] == remaining &amp;&amp; a[i] &gt; lastVal) {
+                seq[idx++] = a[i];
+                lastVal = a[i];
+                remaining--;
+            }
+        }
+        return new Object[]{maxLen, seq};
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>lis/edge-plateau</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;a&quot;: [
+  1,
+  2,
+  2,
+  3,
+  3,
+  4
+ ]
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;length&quot;: 4,
+ &quot;sequence&quot;: [
+  1,
+  2,
+  3,
+  4
+ ]
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"a": [int, ...]}</code></li><li>output: <code>{"length": int, "sequence": [int, ...]}</code> — <strong>부분수열의 값</strong>을 순서대로 담는다</li></ul>
+<p>(인덱스가 아니다). 값은 <strong>엄격 증가</strong>. 여러 해가 있으면 <strong>인덱스 수열이 사전순 최소</strong>인 해를 고르고, 그 해의 *값*을 출력한다.</p>
+<blockquote><p>이 두 문장을 나눠 쓴 이유: 원래는 "엄격 증가하는 수열, 인덱스 사전순 최소" 한 줄이었는데 값과 인덱스 둘 다 엄격 증가라 어느 쪽을 출력하는지가 정해지지 않았다. 6개 구현 중 5개는 값으로, 1개는 인덱스로 읽었다. 골든 파일이었다면 "C가 틀렸다"로 끝났을 텐데, 상호일치 게이트라 스펙이 덜 쓰였다는 게 드러났다.</p></blockquote>
+<ul><li>잰다: O(n log n) patience 알고리즘 전체 (역추적 포함)</li></ul></div></section>
+<section class="section"><h2>여기서 실제로 깨진 것</h2><div class="prose"><p>여섯 구현이 이 알고리즘에서 실제로 갈렸던 기록입니다.</p><ul><li><a href="what-broke.html#lis-값인가-인덱스인가">lis — 값인가 인덱스인가</a></li></ul></div></section>
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

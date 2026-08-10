@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -68,7 +68,283 @@
 <ol><li>그다음 통상적인 병합을 수행한다(카운트와 무관하게).</li><li>누적 카운트는 64비트로 잡는다. <code>2 * strength[j]</code>는 입력 상한이 <code>10^9</code>라 64비트에서</li></ol>
 <p>절대 넘치지 않지만, 답 자체(<code>pairs</code>)는 <code>n=200000</code> 전부 0인 입력에서 약 <code>2×10^10</code>까지 커질 수 있다.</p>
 <h3 id="이-문제에서-가져갈-것">이 문제에서 가져갈 것</h3>
-<p>역순쌍 세기의 익숙한 형태에 기대어 "병합 루프 안에서 세면 되겠지"라고 넘기면, 비교 조건이 살짝 다르다는 사실을 놓친다. 그리고 지문에 박힌 손 계산 표는 실행되지 않는 한 스스로 틀렸다는 신호를 주지 않는다 - 여섯 개의 독립 구현이 하나같이 다른 답을 낼 때, 의심해야 할 것은 항상 구현 쪽만이 아니다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 분할정복 카운팅(divide-and-conquer counting), <code>mergesort</code> 근간 위에서 스케일된 비교 조건으로 쌍을 센다.</p>
+<p>역순쌍 세기의 익숙한 형태에 기대어 "병합 루프 안에서 세면 되겠지"라고 넘기면, 비교 조건이 살짝 다르다는 사실을 놓친다. 그리고 지문에 박힌 손 계산 표는 실행되지 않는 한 스스로 틀렸다는 신호를 주지 않는다 - 여섯 개의 독립 구현이 하나같이 다른 답을 낼 때, 의심해야 할 것은 항상 구현 쪽만이 아니다.</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-signal-decay-go" aria-controls="panel-p-signal-decay-go" aria-selected="true">Go</button><button role="tab" id="tab-p-signal-decay-c" aria-controls="panel-p-signal-decay-c" aria-selected="false">C</button><button role="tab" id="tab-p-signal-decay-cpp" aria-controls="panel-p-signal-decay-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-signal-decay-rust" aria-controls="panel-p-signal-decay-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-signal-decay-python" aria-controls="panel-p-signal-decay-python" aria-selected="false">Python</button><button role="tab" id="tab-p-signal-decay-java" aria-controls="panel-p-signal-decay-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-signal-decay-go" aria-labelledby="tab-p-signal-decay-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_signal_decay.go</code> &middot; prepareSignalDecay, countDecayPairs, countCrossDecayPairs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_signal_decay.go#L22">GitHub 원본</a></p><pre><code>func prepareSignalDecay(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;strength&quot;); err != nil {
+		return nil, err
+	}
+	var in signalDecayInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;strength\&quot;:[int,...]}: %w&quot;, err)
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		a := make([]int64, len(in.Strength))
+		copy(a, in.Strength)
+		buf := make([]int64, len(a))
+		pairs := countDecayPairs(a, buf, 0, len(a))
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;pairs&quot;: pairs}
+	}, nil
+}
+
+func countDecayPairs(a, buf []int64, lo, hi int) int64 {
+	if hi-lo &lt; 2 {
+		return 0
+	}
+	mid := lo + (hi-lo)/2
+	var count int64
+	count += countDecayPairs(a, buf, lo, mid)
+	count += countDecayPairs(a, buf, mid, hi)
+	// Both halves are sorted ascending at this point (by the recursive calls
+	// above), which is what the two-pointer scan below relies on.
+	count += countCrossDecayPairs(a, lo, mid, hi)
+
+	i, j, k := lo, mid, lo
+	for i &lt; mid &amp;&amp; j &lt; hi {
+		if a[i] &lt;= a[j] {
+			buf[k] = a[i]
+			i++
+		} else {
+			buf[k] = a[j]
+			j++
+		}
+		k++
+	}
+	for i &lt; mid {
+		buf[k] = a[i]
+		i++
+		k++
+	}
+	for j &lt; hi {
+		buf[k] = a[j]
+		j++
+		k++
+	}
+	copy(a[lo:hi], buf[lo:hi])
+	return count
+}
+
+func countCrossDecayPairs(a []int64, lo, mid, hi int) int64 {
+	var count int64
+	p := lo
+	for j := mid; j &lt; hi; j++ {
+		threshold := 2 * a[j] // a[j] &lt;= 1e9, so 2*a[j] &lt;= 2e9: fits easily in int64.
+		for p &lt; mid &amp;&amp; a[p] &lt; threshold {
+			p++
+		}
+		count += int64(mid - p)
+	}
+	return count
+}</code></pre></div><div role="tabpanel" id="panel-p-signal-decay-c" aria-labelledby="tab-p-signal-decay-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; signal_parse, signal_free_input, signal_count_and_sort, signal_run, signal_emit, signal_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L164">GitHub 원본</a></p><pre><code>static void *signal_parse(const JsonValue *input) {
+    const JsonValue *sv = json_obj_get(input, &quot;strength&quot;);
+    if (!json_is_array(sv)) { set_err(&quot;input.strength must be an array of ints&quot;); return NULL; }
+    size_t n = json_arr_len(sv);
+    SignalInput *in = xmalloc(sizeof(SignalInput));
+    in-&gt;n = n;
+    in-&gt;strength = n &gt; 0 ? xmalloc(n * sizeof(int64_t)) : NULL;
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(sv, i);
+        if (!json_is_int(e)) { set_err(&quot;input.strength[%zu] must be an int&quot;, i); free(in-&gt;strength); free(in); return NULL; }
+        in-&gt;strength[i] = json_int(e);
+    }
+    return in;
+}
+
+static void signal_free_input(void *p) { SignalInput *in = p; free(in-&gt;strength); free(in); }
+
+static int64_t signal_count_and_sort(int64_t *arr, int64_t *tmp, int64_t lo, int64_t hi) {
+    if (hi - lo &lt;= 1) return 0;
+    int64_t mid = lo + (hi - lo) / 2;
+    int64_t count = signal_count_and_sort(arr, tmp, lo, mid);
+    count += signal_count_and_sort(arr, tmp, mid, hi);
+
+    /* Cross-count: both [lo,mid) and [mid,hi) are sorted ascending now.
+     * As the left pointer i advances, the qualifying right-side count
+     * (right[b] with 2*right[b] &lt;= left[i]) is monotone non-decreasing,
+     * so j only ever moves forward - O(hi-lo) total for this level. */
+    int64_t j = mid;
+    for (int64_t i = lo; i &lt; mid; i++) {
+        while (j &lt; hi &amp;&amp; 2 * arr[j] &lt;= arr[i]) j++;
+        count += j - mid;
+    }
+
+    /* Ordinary merge (this is where &#x27;&gt;&#x27; - not &#x27;&gt;=2x&#x27; - governs order). */
+    int64_t i = lo, k = lo;
+    j = mid;
+    while (i &lt; mid &amp;&amp; j &lt; hi) {
+        if (arr[i] &lt;= arr[j]) tmp[k++] = arr[i++];
+        else tmp[k++] = arr[j++];
+    }
+    while (i &lt; mid) tmp[k++] = arr[i++];
+    while (j &lt; hi) tmp[k++] = arr[j++];
+    memcpy(arr + lo, tmp + lo, (size_t)(hi - lo) * sizeof(int64_t));
+    return count;
+}
+
+static int64_t signal_run(const void *vin, void **out) {
+    const SignalInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+
+    int64_t pairs = 0;
+    if (n &gt; 1) {
+        int64_t *arr = xmalloc((size_t)n * sizeof(int64_t));
+        memcpy(arr, in-&gt;strength, (size_t)n * sizeof(int64_t));
+        int64_t *tmp = xmalloc((size_t)n * sizeof(int64_t));
+        pairs = signal_count_and_sort(arr, tmp, 0, n);
+        free(arr);
+        free(tmp);
+    }
+
+    int64_t t1 = now_ns();
+    SignalResult *r = xmalloc(sizeof(SignalResult));
+    r-&gt;pairs = pairs;
+    *out = r;
+    return t1 - t0;
+}
+
+static void signal_emit(JsonWriter *w, const void *vr) {
+    const SignalResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;pairs&quot;); jw_int(w, r-&gt;pairs);
+    jw_obj_end(w);
+}
+
+static void signal_free_result(void *vr) { free(vr); }</code></pre></div><div role="tabpanel" id="panel-p-signal-decay-cpp" aria-labelledby="tab-p-signal-decay-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems2.cpp</code> &middot; parseSignalDecayInput, signalDecayBody, serializeSignalDecayResult, run_signal_decay &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems2.cpp#L24">GitHub 원본</a></p><pre><code>SignalDecayInput parseSignalDecayInput(const json::Value&amp; input) {
+    SignalDecayInput in;
+    in.strength = parseIntArray(input.at(&quot;strength&quot;));
+    return in;
+}
+
+SignalDecayResult signalDecayBody(const SignalDecayInput&amp; in) {
+    SignalDecayResult r;
+    std::vector&lt;Int&gt; a = in.strength;
+    std::vector&lt;Int&gt; buf(a.size());
+    countAndMergeSort(a, buf, 0, a.size(), r.pairs);
+    return r;
+}
+
+json::Value serializeSignalDecayResult(const SignalDecayResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;pairs&quot;, json::Value::integer(r.pairs));
+    return out;
+}
+
+json::Value run_signal_decay(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;SignalDecayInput, SignalDecayResult&gt;(
+        input, repeat, warmup, ns, parseSignalDecayInput, signalDecayBody, serializeSignalDecayResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-signal-decay-rust" aria-labelledby="tab-p-signal-decay-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/signal_decay.rs</code> &middot; signal_decay &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/signal_decay.rs#L59">GitHub 원본</a></p><pre><code>pub fn signal_decay(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let strength = int_array(get(input, &quot;strength&quot;)?)?;
+
+    let (pairs, ns) = time_repeats(warmup, repeat, || {
+        let mut arr = strength.clone();
+        let n = arr.len();
+        let mut buf = vec![0i64; n];
+        count_and_sort(&amp;mut arr, &amp;mut buf)
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;pairs&quot;.into(), Value::from(pairs));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-signal-decay-python" aria-labelledby="tab-p-signal-decay-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; p_signal_decay, _signal_decay, _count_decay_pairs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L20">GitHub 원본</a></p><pre><code>def p_signal_decay(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    strength = int_list(d.get(&quot;strength&quot;), &quot;input.strength must be a list of ints&quot;)
+    for s in strength:
+        require(s &gt;= 0, &quot;input.strength values must be &gt;= 0&quot;)
+    return {&quot;pairs&quot;: _signal_decay(strength)}
+
+def _signal_decay(a: list[int]) -&gt; int:
+    n = len(a)
+    if n &lt;= 1:
+        return 0
+    a = a[:]  # the buffer-swap loop below writes back into `a` on odd levels;
+    # copy first so the caller&#x27;s list is never mutated (mirrors sorting._mergesort).
+    buf = a[:]
+    total = 0
+    width = 1
+    while width &lt; n:
+        for start in range(0, n, 2 * width):
+            mid = min(start + width, n)
+            end = min(start + 2 * width, n)
+            if mid &lt; end:
+                total += _count_decay_pairs(a, start, mid, end)
+            _merge_ascending(a, buf, start, mid, end)
+        a, buf = buf, a
+        width *= 2
+    return total
+
+def _count_decay_pairs(a: list[int], start: int, mid: int, end: int) -&gt; int:
+    &quot;&quot;&quot;a[start:mid) and a[mid:end) are each already sorted ascending (from the
+    previous merge level). Counts pairs (i, j) with start&lt;=i&lt;mid&lt;=j&lt;end and
+    a[i] &gt;= 2*a[j]. Done as its own pass BEFORE merging (see problem.md&#x27;s trap:
+    the comparison a merge needs, L[a] &gt; R[b], cannot double as this test).
+
+    `pos` only ever advances: as j increases, a[j] is non-decreasing, so the
+    threshold 2*a[j] is non-decreasing, so the first left index &gt;= threshold is
+    non-decreasing too — the same monotonic two-pointer shape as counting
+    inversions, just with a different comparison.
+    &quot;&quot;&quot;
+    count = 0
+    pos = start
+    for j in range(mid, end):
+        threshold = 2 * a[j]
+        while pos &lt; mid and a[pos] &lt; threshold:
+            pos += 1
+        count += mid - pos
+    return count</code></pre></div><div role="tabpanel" id="panel-p-signal-decay-java" aria-labelledby="tab-p-signal-decay-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; prepareSignalDecay, computeSignalDecay, mergeCountDecay &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L113">GitHub 원본</a></p><pre><code>    static Prepared prepareSignalDecay(Object input) {
+        long[] strength = Json.toLongArray(Json.get(Json.asObject(input), &quot;strength&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeSignalDecay(strength);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;pairs&quot;, (Long) r);
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static long computeSignalDecay(long[] strengthIn) {
+        long[] arr = strengthIn.clone();
+        long[] buf = new long[arr.length];
+        long[] countHolder = new long[1];
+        mergeCountDecay(arr, 0, arr.length, buf, countHolder);
+        return countHolder[0];
+    }
+
+    private static void mergeCountDecay(long[] arr, int lo, int hi, long[] buf, long[] countHolder) {
+        if (hi - lo &lt;= 1) {
+            return;
+        }
+        int mid = lo + (hi - lo) / 2;
+        mergeCountDecay(arr, lo, mid, buf, countHolder);
+        mergeCountDecay(arr, mid, hi, buf, countHolder);
+
+        // arr[lo,mid) and arr[mid,hi) are each sorted ascending at this
+        // point. threshold(b) = 2*arr[b] is non-decreasing as b increases,
+        // so the cutoff j (first left index satisfying arr[j] &gt;= threshold)
+        // only moves forward across the whole right-side scan.
+        int j = lo;
+        for (int b = mid; b &lt; hi; b++) {
+            long threshold = 2L * arr[b];
+            while (j &lt; mid &amp;&amp; arr[j] &lt; threshold) {
+                j++;
+            }
+            countHolder[0] += (mid - j);
+        }
+
+        int a = lo;
+        int b = mid;
+        int k = lo;
+        while (a &lt; mid &amp;&amp; b &lt; hi) {
+            buf[k++] = (arr[a] &lt;= arr[b]) ? arr[a++] : arr[b++];
+        }
+        while (a &lt; mid) {
+            buf[k++] = arr[a++];
+        }
+        while (b &lt; hi) {
+            buf[k++] = arr[b++];
+        }
+        System.arraycopy(buf, lo, arr, lo, hi - lo);
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 분할정복 카운팅(divide-and-conquer counting), <code>mergesort</code> 근간 위에서 스케일된 비교 조건으로 쌍을 센다.</p>
 <p>이 문제를 재출제로 인정하는 근거는 다음 세 가지다.</p>
 <ol><li><strong>설정이 새롭다.</strong> 전파 관측소의 시계열 신호 세기로 배경을 바꿨다. 표면적으로는</li></ol>
 <p>"정렬하며 쌍을 센다"는 흔한 뼈대지만, 시간순 배열이라는 프레이밍이 역순쌍과는 다른 질문("무엇이 왜 감쇠했나")을 던진다.</p>

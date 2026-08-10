@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>행렬 곱셈 순서 — algorithms-polyglot</title>
+<meta name="description" content="행렬 곱셈 순서(matrix-chain) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="행렬 곱셈 순서 — algorithms-polyglot">
+<meta property="og:description" content="행렬 곱셈 순서(matrix-chain) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Dynamic Programming &middot; <code>matrix-chain</code></p>
+  <h1>행렬 곱셈 순서</h1>
+  <p class="lede"><code>O(n^3)</code> <span class="tag low">LOW</span>
+   &middot; 직접 대응하는 유명 LeetCode 문제가 없음. interval DP 계열(Burst Balloons LC312, Minimum Cost Tree From Leaf Values LC1130)이 사고방식은 이어받지만 &quot;행렬 곱셈 순서 최적화&quot;라는 원형 그대로는 거의 안 나옴 — CS 교과서/대학 강의에서는 여전히 표준 예제.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>크기가 서로 다른 행렬 여러 개를 순서대로 곱해야 할 때, 곱셈의 결합 순서에 따라 전체 스칼라 곱셈 연산 횟수가 달라진다는 점에서 출발하는 문제입니다. 행렬의 차원 목록이 주어지면, 어느 순서로 괄호를 묶어 곱해야 총 곱셈 횟수가 최소가 되는지를 구합니다. 출력은 최소 곱셈 횟수이며, 실제로 어떤 순서로 괄호를 쳐야 하는지도 함께 요구되는 경우가 많습니다. 행렬 곱셈 자체는 결합 법칙이 성립해 결과값은 순서와 무관하지만, 연산 비용은 순서에 따라 크게 달라진다는 점이 이 문제의 핵심 관찰입니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p><code>dp[i][j]</code>를 <code>i</code>번째 행렬부터 <code>j</code>번째 행렬까지를 곱하는 데 필요한 최소 곱셈 횟수로 정의합니다. 이 구간을 어디선가 한 번은 반드시 둘로 나눠야 하므로, 분할 지점 <code>k</code>를 <code>i</code>부터 <code>j-1</code> 사이에서 모두 시도해 봅니다. 왼쪽 구간 <code>dp[i][k]</code>와 오른쪽 구간 <code>dp[k+1][j]</code>를 각각 최적으로 계산한 다음, 두 결과 행렬을 실제로 곱하는 데 드는 비용을 더합니다. 이 비용은 왼쪽 구간의 행 수, 분할점의 공통 차원, 오른쪽 구간의 열 수 세 값의 곱으로 정해집니다. 모든 분할 지점 중 이 합이 가장 작은 값을 <code>dp[i][j]</code>로 취합니다.</p>
+<p>이 문제는 구간을 다루기 때문에 구간 길이가 짧은 것부터 긴 것 순으로 테이블을 채워야 합니다. 길이 1인 구간, 즉 행렬 하나만 있는 경우는 곱셈이 필요 없으므로 비용이 0입니다. 이후 길이 2, 3으로 늘려가며 더 긴 구간의 답을 짧은 구간들의 답으로부터 조립합니다. 이 순서를 지켜야 <code>dp[i][k]</code>와 <code>dp[k+1][j]</code>를 계산할 때 필요한 값이 이미 테이블에 채워져 있음이 보장됩니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>구간의 시작과 끝을 정하는 상태의 수는 행렬이 <code>n</code>개일 때 대략 <code>n^2</code>가지입니다. 각 구간마다 분할 지점 <code>k</code>를 그 구간 안에서 전부 시도해야 하므로 전이 비용이 구간 길이에 비례해 최대 <code>n</code>이 됩니다. 상태 수 <code>n^2</code>에 전이 비용 <code>n</code>을 곱하면 전체 시간은 <code>O(n^3)</code>이 됩니다. 구간 분할 문제 특유의 구조로, 구간을 나누는 지점 자체가 탐색 대상이 되기 때문에 두 인덱스만으로 상태를 표현하는 다른 문제들보다 한 차수 더 비싸집니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>구간 길이 순으로 채우는 순서를 지키지 않고 단순히 인덱스 순으로 이중 반복문을 돌리면 아직 계산되지 않은 값을 참조하게 됩니다.</li><li>행렬 차원 배열의 인덱싱이 행렬 개수보다 하나 더 많다는 점을 놓치면 비용 계산식에서 오프바이원 오류가 흔하게 발생합니다.</li><li>최소 곱셈 횟수만이 아니라 실제 괄호 순서를 복원하려면 각 구간에서 선택된 최적 분할 지점을 별도의 테이블에 기록해 두어야 합니다.</li><li>행렬이 하나뿐이거나 두 개뿐인 경계 사례를 별도로 검증하지 않으면 삼중 반복문 경계 조건에서 실수가 나기 쉽습니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-matrix-chain-go" aria-controls="panel-matrix-chain-go" aria-selected="true">Go</button><button role="tab" id="tab-matrix-chain-c" aria-controls="panel-matrix-chain-c" aria-selected="false">C</button><button role="tab" id="tab-matrix-chain-cpp" aria-controls="panel-matrix-chain-cpp" aria-selected="false">C++</button><button role="tab" id="tab-matrix-chain-rust" aria-controls="panel-matrix-chain-rust" aria-selected="false">Rust</button><button role="tab" id="tab-matrix-chain-python" aria-controls="panel-matrix-chain-python" aria-selected="false">Python</button><button role="tab" id="tab-matrix-chain-java" aria-controls="panel-matrix-chain-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-matrix-chain-go" aria-labelledby="tab-matrix-chain-go" tabindex="0"><p class="meta codesrc"><code>impl/go/dp_tables.go</code> &middot; prepareMatrixChain, matrixChainSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/dp_tables.go#L19">GitHub 원본</a></p><pre><code>func prepareMatrixChain(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;dims&quot;); err != nil {
+		return nil, err
+	}
+	var in matrixChainInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;dims\&quot;:[int,...]}: %w&quot;, err)
+	}
+	if len(in.Dims) &lt; 1 {
+		return nil, fmt.Errorf(&quot;dims must have length n+1 for n&gt;=0 matrices&quot;)
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		cost, split := matrixChainSolve(in.Dims)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;cost&quot;: cost, &quot;split&quot;: split}
+	}, nil
+}
+
+func matrixChainSolve(dims []int64) (int64, [][]int) {
+	n := len(dims) - 1
+	split := make([][]int, 0)
+	if n &lt;= 1 {
+		return 0, split
+	}
+	dp := make([][]int64, n)
+	kOpt := make([][]int, n)
+	for i := range dp {
+		dp[i] = make([]int64, n)
+		kOpt[i] = make([]int, n)
+	}
+	for length := 2; length &lt;= n; length++ {
+		for i := 0; i+length-1 &lt; n; i++ {
+			j := i + length - 1
+			dp[i][j] = math.MaxInt64
+			for k := i; k &lt; j; k++ {
+				cost := dp[i][k] + dp[k+1][j] + dims[i]*dims[k+1]*dims[j+1]
+				if cost &lt; dp[i][j] {
+					dp[i][j] = cost
+					kOpt[i][j] = k
+				}
+			}
+		}
+	}
+	for i := 0; i &lt; n; i++ {
+		for j := i + 1; j &lt; n; j++ {
+			split = append(split, []int{i, j, kOpt[i][j]})
+		}
+	}
+	return dp[0][n-1], split
+}</code></pre></div><div role="tabpanel" id="panel-matrix-chain-c" aria-labelledby="tab-matrix-chain-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/dp.c</code> &middot; matrixchain_parse, matrixchain_free_input, matrixchain_run, matrixchain_emit, matrixchain_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/dp.c#L152">GitHub 원본</a></p><pre><code>static void *matrixchain_parse(const JsonValue *input) {
+    const JsonValue *dims_v = json_obj_get(input, &quot;dims&quot;);
+    if (!json_is_array(dims_v)) { set_err(&quot;input.dims must be an array of integers&quot;); return NULL; }
+    size_t len = json_arr_len(dims_v);
+    if (len &lt; 1) { set_err(&quot;input.dims must have at least 1 element&quot;); return NULL; }
+    MatrixChainInput *in = xmalloc(sizeof(MatrixChainInput));
+    in-&gt;len = len;
+    in-&gt;dims = xmalloc(len * sizeof(int64_t));
+    for (size_t i = 0; i &lt; len; i++) {
+        const JsonValue *e = json_arr_get(dims_v, i);
+        if (!json_is_int(e)) { set_err(&quot;input.dims[%zu] must be an integer&quot;, i); free(in-&gt;dims); free(in); return NULL; }
+        in-&gt;dims[i] = json_int(e);
+    }
+    return in;
+}
+
+static void matrixchain_free_input(void *p) { MatrixChainInput *in = p; free(in-&gt;dims); free(in); }
+
+static int64_t matrixchain_run(const void *vin, void **out) {
+    const MatrixChainInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;len - 1; /* number of matrices */
+    const int64_t *dims = in-&gt;dims;
+
+    int64_t *cost = NULL, *split = NULL;
+    size_t stride = (size_t)(n &gt; 0 ? n : 1);
+    if (n &gt; 0) {
+        cost = xcalloc((size_t)n * stride, sizeof(int64_t));
+        split = xcalloc((size_t)n * stride, sizeof(int64_t));
+        for (int64_t chain_len = 2; chain_len &lt;= n; chain_len++) {
+            for (int64_t i = 0; i + chain_len - 1 &lt; n; i++) {
+                int64_t j = i + chain_len - 1;
+                int64_t best_cost = -1, best_k = -1;
+                for (int64_t k = i; k &lt; j; k++) {
+                    int64_t c = cost[(size_t)i * stride + (size_t)k] + cost[(size_t)(k + 1) * stride + (size_t)j] +
+                                dims[i] * dims[k + 1] * dims[j + 1];
+                    if (best_cost &lt; 0 || c &lt; best_cost) { best_cost = c; best_k = k; }
+                }
+                cost[(size_t)i * stride + (size_t)j] = best_cost;
+                split[(size_t)i * stride + (size_t)j] = best_k;
+            }
+        }
+    }
+
+    size_t n_triples = (n &gt; 1) ? (size_t)(n * (n - 1) / 2) : 0;
+    int64_t *triples = n_triples &gt; 0 ? xmalloc(n_triples * 3 * sizeof(int64_t)) : NULL;
+    size_t p = 0;
+    for (int64_t i = 0; i &lt; n - 1; i++) {
+        for (int64_t j = i + 1; j &lt; n; j++) {
+            triples[p++] = i;
+            triples[p++] = j;
+            triples[p++] = split[(size_t)i * stride + (size_t)j];
+        }
+    }
+    int64_t total_cost = (n &gt; 0) ? cost[(size_t)0 * stride + (size_t)(n - 1)] : 0;
+    free(cost);
+    free(split);
+
+    int64_t t1 = now_ns();
+    MatrixChainResult *r = xmalloc(sizeof(MatrixChainResult));
+    r-&gt;cost = total_cost;
+    r-&gt;triples = triples;
+    r-&gt;n_triples = n_triples;
+    *out = r;
+    return t1 - t0;
+}
+
+static void matrixchain_emit(JsonWriter *w, const void *vr) {
+    const MatrixChainResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;cost&quot;); jw_int(w, r-&gt;cost);
+    jw_sep(w); jw_key(w, &quot;split&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;n_triples; i++) {
+        jw_sep(w);
+        jw_arr_begin(w);
+        jw_sep(w); jw_int(w, r-&gt;triples[i * 3 + 0]);
+        jw_sep(w); jw_int(w, r-&gt;triples[i * 3 + 1]);
+        jw_sep(w); jw_int(w, r-&gt;triples[i * 3 + 2]);
+        jw_arr_end(w);
+    }
+    jw_arr_end(w);
+    jw_obj_end(w);
+}
+
+static void matrixchain_free_result(void *vr) { MatrixChainResult *r = vr; free(r-&gt;triples); free(r); }</code></pre></div><div role="tabpanel" id="panel-matrix-chain-cpp" aria-labelledby="tab-matrix-chain-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/dp.cpp</code> &middot; parseMatrixChainInput, matrixChainBody, serializeMatrixChainResult, run_matrix_chain &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/dp.cpp#L276">GitHub 원본</a></p><pre><code>MatrixChainInput parseMatrixChainInput(const json::Value&amp; input) {
+    MatrixChainInput in;
+    in.dims = parseIntArray(input.at(&quot;dims&quot;));
+    if (in.dims.size() &lt; 2) throw json::SchemaError(&quot;matrix-chain requires dims of length &gt;= 2&quot;);
+    return in;
+}
+
+MatrixChainResult matrixChainBody(const MatrixChainInput&amp; in) {
+    const std::size_t matCount = in.dims.size() - 1;
+    const std::size_t stride = matCount;
+    std::vector&lt;Int&gt; cost(matCount * stride, 0);
+    std::vector&lt;Int&gt; splitAt(matCount * stride, 0);
+    const auto costAt = [&amp;](std::size_t i, std::size_t j) -&gt; Int&amp; { return cost[i * stride + j]; };
+    const auto splitPt = [&amp;](std::size_t i, std::size_t j) -&gt; Int&amp; { return splitAt[i * stride + j]; };
+
+    for (std::size_t len = 2; len &lt;= matCount; ++len) {
+        for (std::size_t i = 0; i + len &lt;= matCount; ++i) {
+            const std::size_t j = i + len - 1;
+            Int best = std::numeric_limits&lt;Int&gt;::max();
+            Int bestK = static_cast&lt;Int&gt;(i);
+            for (std::size_t k = i; k &lt; j; ++k) {
+                const Int candidate = costAt(i, k) + costAt(k + 1, j) +
+                                       in.dims[i] * in.dims[k + 1] * in.dims[j + 1];
+                if (candidate &lt; best) {
+                    best = candidate;
+                    bestK = static_cast&lt;Int&gt;(k);
+                }
+            }
+            costAt(i, j) = best;
+            splitPt(i, j) = bestK;
+        }
+    }
+
+    MatrixChainResult r;
+    r.cost = matCount &gt;= 1 ? costAt(0, matCount - 1) : 0;
+    for (std::size_t i = 0; i &lt; matCount; ++i) {
+        for (std::size_t j = i + 1; j &lt; matCount; ++j) {
+            r.split.push_back({static_cast&lt;Int&gt;(i), static_cast&lt;Int&gt;(j), splitPt(i, j)});
+        }
+    }
+    return r;
+}
+
+json::Value serializeMatrixChainResult(const MatrixChainResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;cost&quot;, json::Value::integer(r.cost));
+    json::Value split = json::Value::array();
+    for (const auto&amp; triple : r.split) {
+        json::Value entry = json::Value::array();
+        entry.push(json::Value::integer(triple[0]));
+        entry.push(json::Value::integer(triple[1]));
+        entry.push(json::Value::integer(triple[2]));
+        split.push(std::move(entry));
+    }
+    out.set(&quot;split&quot;, std::move(split));
+    return out;
+}
+
+json::Value run_matrix_chain(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;MatrixChainInput, MatrixChainResult&gt;(
+        input, repeat, warmup, ns, parseMatrixChainInput, matrixChainBody, serializeMatrixChainResult);
+}</code></pre></div><div role="tabpanel" id="panel-matrix-chain-rust" aria-labelledby="tab-matrix-chain-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/dp.rs</code> &middot; matrix_chain &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/dp.rs#L159">GitHub 원본</a></p><pre><code>pub fn matrix_chain(
+    input: &amp;Value,
+    warmup: usize,
+    repeat: usize,
+) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let dims = int_array(get(input, &quot;dims&quot;)?)?;
+
+    let ((cost, split), ns) = time_repeats(warmup, repeat, || {
+        let nm = dims.len() - 1; // number of matrices
+        let mut cost = vec![vec![0i64; nm]; nm];
+        let mut split = vec![vec![0usize; nm]; nm];
+        for len in 2..=nm {
+            for i in 0..=(nm - len) {
+                let j = i + len - 1;
+                let mut best = i64::MAX;
+                let mut best_k = i;
+                for k in i..j {
+                    let c = cost[i][k] + cost[k + 1][j] + dims[i] * dims[k + 1] * dims[j + 1];
+                    if c &lt; best {
+                        best = c;
+                        best_k = k;
+                    }
+                }
+                cost[i][j] = best;
+                split[i][j] = best_k;
+            }
+        }
+        let total = if nm &gt; 0 { cost[0][nm - 1] } else { 0 };
+        let mut triples = Vec::new();
+        for (i, row) in split.iter().enumerate() {
+            for (j, &amp;k) in row.iter().enumerate().skip(i + 1) {
+                triples.push((i, j, k));
+            }
+        }
+        (total, triples)
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;cost&quot;.into(), Value::from(cost));
+    out.insert(
+        &quot;split&quot;.into(),
+        Value::Array(
+            split
+                .into_iter()
+                .map(|(i, j, k)| {
+                    Value::Array(vec![
+                        Value::from(i as i64),
+                        Value::from(j as i64),
+                        Value::from(k as i64),
+                    ])
+                })
+                .collect(),
+        ),
+    );
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-matrix-chain-python" aria-labelledby="tab-matrix-chain-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/dp.py</code> &middot; matrix_chain, _matrix_chain &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/dp.py#L149">GitHub 원본</a></p><pre><code>def matrix_chain(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    dims = int_list(d.get(&quot;dims&quot;), &quot;input.dims must be a list of ints&quot;)
+    cost, split = _matrix_chain(dims)
+    return {&quot;cost&quot;: cost, &quot;split&quot;: split}
+
+def _matrix_chain(dims: list[int]) -&gt; tuple[int, list[list[int]]]:
+    n = len(dims) - 1
+    if n &lt;= 1:
+        return 0, []
+    dp = [[0] * n for _ in range(n)]
+    split = [[0] * n for _ in range(n)]
+    for length in range(2, n + 1):
+        for i in range(0, n - length + 1):
+            j = i + length - 1
+            best_cost = -1
+            best_k = i
+            for k in range(i, j):
+                c = dp[i][k] + dp[k + 1][j] + dims[i] * dims[k + 1] * dims[j + 1]
+                if best_cost &lt; 0 or c &lt; best_cost:
+                    best_cost = c
+                    best_k = k
+            dp[i][j] = best_cost
+            split[i][j] = best_k
+    result = [[i, j, split[i][j]] for i in range(n) for j in range(i + 1, n)]
+    return dp[0][n - 1], result</code></pre></div><div role="tabpanel" id="panel-matrix-chain-java" aria-labelledby="tab-matrix-chain-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Dp.java</code> &middot; prepareMatrixChain, computeMatrixChain &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Dp.java#L231">GitHub 원본</a></p><pre><code>    static Prepared prepareMatrixChain(Object input) {
+        long[] dims = Json.toLongArray(Json.get(Json.asObject(input), &quot;dims&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeMatrixChain(dims);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Object[] res = (Object[]) r;
+            @SuppressWarnings(&quot;unchecked&quot;)
+            List&lt;int[]&gt; splits = (List&lt;int[]&gt;) res[1];
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;cost&quot;, (Long) res[0]);
+            List&lt;Object&gt; sl = new ArrayList&lt;&gt;();
+            for (int[] triple : splits) {
+                List&lt;Object&gt; t = new ArrayList&lt;&gt;();
+                t.add((long) triple[0]);
+                t.add((long) triple[1]);
+                t.add((long) triple[2]);
+                sl.add(t);
+            }
+            out.put(&quot;split&quot;, sl);
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static Object[] computeMatrixChain(long[] dims) {
+        int n = dims.length - 1;
+        long[][] dp = new long[Math.max(n, 1)][Math.max(n, 1)];
+        int[][] splitAt = new int[Math.max(n, 1)][Math.max(n, 1)];
+        for (int len = 2; len &lt;= n; len++) {
+            for (int i = 0; i + len - 1 &lt; n; i++) {
+                int j = i + len - 1;
+                long best = Long.MAX_VALUE;
+                int bestK = -1;
+                for (int k = i; k &lt; j; k++) {
+                    long cost = dp[i][k] + dp[k + 1][j] + dims[i] * dims[k + 1] * dims[j + 1];
+                    if (cost &lt; best) {
+                        best = cost;
+                        bestK = k;
+                    }
+                }
+                dp[i][j] = best;
+                splitAt[i][j] = bestK;
+            }
+        }
+        long totalCost = n &gt;= 2 ? dp[0][n - 1] : 0L;
+        List&lt;int[]&gt; splits = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) {
+            for (int j = i + 1; j &lt; n; j++) {
+                splits.add(new int[]{i, j, splitAt[i][j]});
+            }
+        }
+        return new Object[]{totalCost, splits};
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>matrix-chain/edge-two</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;dims&quot;: [
+  10,
+  20,
+  30
+ ]
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;cost&quot;: 6000,
+ &quot;split&quot;: [
+  [
+   0,
+   1,
+   0
+  ]
+ ]
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"dims": [int, ...]}</code> — 길이 n+1, 행렬 i 는 <code>dims[i] x dims[i+1]</code></li><li>output: <code>{"cost": int, "split": [[i, j, k], ...]}</code> — <code>split</code> 은 (i,j) 사전순 정렬,</li></ul>
+<p><code>k</code> 는 최적 분할점(동률이면 <strong>가장 작은 k</strong>)</p>
+<ul><li>잰다: DP 전체</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

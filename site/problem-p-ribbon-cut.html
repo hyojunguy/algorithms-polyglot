@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -82,7 +82,252 @@ return best</code></pre>
 <p>이분탐색 하한은 1로 시작한다. 0으로 시작하면 <code>floor(ribbons[i] / 0)</code>에서 죽는다. 하한을 1로 두면 "가능한 최소 길이도 못 만든다"는 경우가 자연스럽게 <code>best = 0</code> 그대로 남아 답이 된다.</p>
 <h3 id="일반적인-교훈">일반적인 교훈</h3>
 <p>정답을 이분탐색하는 유형은 판정 술어의 단조성 하나로 전부 정당화된다. 그 단조성을 확인하지 않고 "값이 정렬돼 있으니 이분탐색"이라고 넘어가면 잘못된 문제에 잘못된 도구를 대는 것이다.</p>
-<p>그리고 오버플로 함정은 저절로 작동하지 않는다. 이 저장소에서 실제로 드러난 패턴은 세 곳에서 반복됐다 - <code>p-signal-decay/trap-all-zero</code>(1.8e9, <code>INT32_MAX</code> 아래), <code>p-kiln-schedule/ trap-overflow</code>(2.0e9, 역시 아래), 그리고 이 문제의 초판. 셋 다 "값이 크다"는 인상만 있었고 "그 값이 답을 바꾼다"는 확인이 없었다. 함정 벡터를 만들었다고 안심할 게 아니라, 일부러 32비트로 좁힌 구현을 그 벡터에 직접 돌려 답이 실제로 달라지는지 봐야 한다. 이번 문제에서는 그렇게 해서 계산이 틀렸음을 확인했고, 값을 키워 다시 계산해서 지금은 그렇게 해서 옳았음을 확인했다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 정답 이분탐색(binary search on the answer), 단조 판정 술어(monotone feasibility predicate) 위에서 경계를 찾는 유형. 배열을 탐색하는 대신 답이 될 수 있는 정수 공간을 탐색하고, "이 값이 가능한가"라는 예/아니오 판정이 그 공간에서 한 번만 뒤집힌다는 성질에 기대어 <code>O(log(범위))</code>로 경계를 좁힌다. 자르기·나누기·최소-최대 계열 문제에서 반복적으로 등장하는 표준 형태다.</p>
+<p>그리고 오버플로 함정은 저절로 작동하지 않는다. 이 저장소에서 실제로 드러난 패턴은 세 곳에서 반복됐다 - <code>p-signal-decay/trap-all-zero</code>(1.8e9, <code>INT32_MAX</code> 아래), <code>p-kiln-schedule/ trap-overflow</code>(2.0e9, 역시 아래), 그리고 이 문제의 초판. 셋 다 "값이 크다"는 인상만 있었고 "그 값이 답을 바꾼다"는 확인이 없었다. 함정 벡터를 만들었다고 안심할 게 아니라, 일부러 32비트로 좁힌 구현을 그 벡터에 직접 돌려 답이 실제로 달라지는지 봐야 한다. 이번 문제에서는 그렇게 해서 계산이 틀렸음을 확인했고, 값을 키워 다시 계산해서 지금은 그렇게 해서 옳았음을 확인했다.</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-ribbon-cut-go" aria-controls="panel-p-ribbon-cut-go" aria-selected="true">Go</button><button role="tab" id="tab-p-ribbon-cut-c" aria-controls="panel-p-ribbon-cut-c" aria-selected="false">C</button><button role="tab" id="tab-p-ribbon-cut-cpp" aria-controls="panel-p-ribbon-cut-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-ribbon-cut-rust" aria-controls="panel-p-ribbon-cut-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-ribbon-cut-python" aria-controls="panel-p-ribbon-cut-python" aria-selected="false">Python</button><button role="tab" id="tab-p-ribbon-cut-java" aria-controls="panel-p-ribbon-cut-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-ribbon-cut-go" aria-labelledby="tab-p-ribbon-cut-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_ribbon_cut.go</code> &middot; prepareRibbonCut, ribbonCutSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_ribbon_cut.go#L21">GitHub 원본</a></p><pre><code>func prepareRibbonCut(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;ribbons&quot;, &quot;pieces&quot;); err != nil {
+		return nil, err
+	}
+	var in ribbonCutInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;ribbons\&quot;:[int,...],\&quot;pieces\&quot;:int}: %w&quot;, err)
+	}
+	if len(in.Ribbons) == 0 {
+		return nil, fmt.Errorf(&quot;ribbons must be non-empty&quot;)
+	}
+	for i, r := range in.Ribbons {
+		if r &lt; 1 {
+			return nil, fmt.Errorf(&quot;ribbons[%d]=%d must be &gt;= 1&quot;, i, r)
+		}
+	}
+	if in.Pieces &lt; 1 {
+		return nil, fmt.Errorf(&quot;pieces must be &gt;= 1, got %d&quot;, in.Pieces)
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		length := ribbonCutSolve(in.Ribbons, in.Pieces)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;length&quot;: length}
+	}, nil
+}
+
+func ribbonCutSolve(ribbons []int64, pieces int64) int64 {
+	var hi int64
+	for _, r := range ribbons {
+		if r &gt; hi {
+			hi = r
+		}
+	}
+	lo := int64(1)
+	var best int64
+	for lo &lt;= hi {
+		mid := lo + (hi-lo)/2
+		if piecesAtLength(ribbons, mid, pieces) &gt;= pieces {
+			best = mid
+			lo = mid + 1
+		} else {
+			hi = mid - 1
+		}
+	}
+	return best
+}</code></pre></div><div role="tabpanel" id="panel-p-ribbon-cut-c" aria-labelledby="tab-p-ribbon-cut-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; ribbon_parse, ribbon_free_input, ribbon_feasible_count, ribbon_run, ribbon_emit, ribbon_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L87">GitHub 원본</a></p><pre><code>static void *ribbon_parse(const JsonValue *input) {
+    const JsonValue *rv = json_obj_get(input, &quot;ribbons&quot;);
+    const JsonValue *pv = json_obj_get(input, &quot;pieces&quot;);
+    if (!json_is_array(rv) || !json_is_int(pv)) { set_err(&quot;input.ribbons (array) and input.pieces (int) required&quot;); return NULL; }
+    int64_t pieces = json_int(pv);
+    if (pieces &lt; 1) { set_err(&quot;input.pieces must be &gt;= 1&quot;); return NULL; }
+    size_t n = json_arr_len(rv);
+    if (n == 0) { set_err(&quot;input.ribbons must be non-empty&quot;); return NULL; }
+    RibbonInput *in = xmalloc(sizeof(RibbonInput));
+    in-&gt;n = n;
+    in-&gt;pieces = pieces;
+    in-&gt;ribbons = xmalloc(n * sizeof(int64_t));
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(rv, i);
+        if (!json_is_int(e)) { set_err(&quot;input.ribbons[%zu] must be an int&quot;, i); free(in-&gt;ribbons); free(in); return NULL; }
+        int64_t len = json_int(e);
+        if (len &lt; 1) { set_err(&quot;input.ribbons[%zu] must be &gt;= 1&quot;, i); free(in-&gt;ribbons); free(in); return NULL; }
+        in-&gt;ribbons[i] = len;
+    }
+    return in;
+}
+
+static void ribbon_free_input(void *p) { RibbonInput *in = p; free(in-&gt;ribbons); free(in); }
+
+static int64_t ribbon_feasible_count(const RibbonInput *in, int64_t len, int64_t pieces) {
+    int64_t total = 0;
+    for (size_t i = 0; i &lt; in-&gt;n; i++) {
+        total += in-&gt;ribbons[i] / len;
+        if (total &gt;= pieces) return total;
+    }
+    return total;
+}
+
+static int64_t ribbon_run(const void *vin, void **out) {
+    const RibbonInput *in = vin;
+    int64_t t0 = now_ns();
+
+    int64_t hi = 0;
+    for (size_t i = 0; i &lt; in-&gt;n; i++) if (in-&gt;ribbons[i] &gt; hi) hi = in-&gt;ribbons[i];
+    int64_t lo = 1;
+    int64_t best = 0;
+    while (lo &lt;= hi) {
+        int64_t mid = lo + (hi - lo) / 2;
+        if (ribbon_feasible_count(in, mid, in-&gt;pieces) &gt;= in-&gt;pieces) {
+            best = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+
+    int64_t t1 = now_ns();
+    RibbonResult *r = xmalloc(sizeof(RibbonResult));
+    r-&gt;length = best;
+    *out = r;
+    return t1 - t0;
+}
+
+static void ribbon_emit(JsonWriter *w, const void *vr) {
+    const RibbonResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;length&quot;); jw_int(w, r-&gt;length);
+    jw_obj_end(w);
+}
+
+static void ribbon_free_result(void *vr) { free(vr); }</code></pre></div><div role="tabpanel" id="panel-p-ribbon-cut-cpp" aria-labelledby="tab-p-ribbon-cut-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems.cpp</code> &middot; parseRibbonCutInput, ribbonCutBody, serializeRibbonCutResult, run_ribbon_cut &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems.cpp#L77">GitHub 원본</a></p><pre><code>RibbonCutInput parseRibbonCutInput(const json::Value&amp; input) {
+    RibbonCutInput in;
+    in.ribbons = parseIntArray(input.at(&quot;ribbons&quot;));
+    in.pieces = input.at(&quot;pieces&quot;).asInt();
+    if (in.pieces &lt; 1) throw json::SchemaError(&quot;ribbon-cut pieces must be &gt;= 1&quot;);
+    return in;
+}
+
+RibbonCutResult ribbonCutBody(const RibbonCutInput&amp; in) {
+    RibbonCutResult r;
+    Int hi = 0;
+    for (const Int len : in.ribbons) hi = std::max(hi, len);
+    if (hi == 0) return r;  // no positive-length ribbon possible per input constraints, but be safe
+    Int lo = 1;
+    Int best = 0;
+    while (lo &lt;= hi) {
+        const Int mid = lo + (hi - lo) / 2;
+        if (canCut(in.ribbons, mid, in.pieces)) {
+            best = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    r.length = best;
+    return r;
+}
+
+json::Value serializeRibbonCutResult(const RibbonCutResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;length&quot;, json::Value::integer(r.length));
+    return out;
+}
+
+json::Value run_ribbon_cut(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;RibbonCutInput, RibbonCutResult&gt;(input, repeat, warmup, ns, parseRibbonCutInput,
+                                                      ribbonCutBody, serializeRibbonCutResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-ribbon-cut-rust" aria-labelledby="tab-p-ribbon-cut-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/ribbon_cut.rs</code> &middot; ribbon_cut &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/ribbon_cut.rs#L9">GitHub 원본</a></p><pre><code>pub fn ribbon_cut(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let ribbons = int_array(get(input, &quot;ribbons&quot;)?)?;
+    let pieces = as_i64(get(input, &quot;pieces&quot;)?)?;
+
+    let (length, ns) = time_repeats(warmup, repeat, || {
+        let count_at = |l: i64| -&gt; i64 {
+            let mut total: i64 = 0;
+            for &amp;r in &amp;ribbons {
+                total += r / l;
+                if total &gt;= pieces {
+                    // early exit: can&#x27;t overflow further, and we already know feasible
+                    return total;
+                }
+            }
+            total
+        };
+
+        let max_ribbon = ribbons.iter().copied().max().unwrap_or(0);
+        if max_ribbon == 0 || count_at(1) &lt; pieces {
+            return 0i64;
+        }
+
+        let mut lo: i64 = 1;
+        let mut hi: i64 = max_ribbon;
+        while lo &lt; hi {
+            // bias toward the upper half to avoid infinite loop at lo+1==hi
+            let mid = lo + (hi - lo + 1) / 2;
+            if count_at(mid) &gt;= pieces {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        lo
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;length&quot;.into(), Value::from(length));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-ribbon-cut-python" aria-labelledby="tab-p-ribbon-cut-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; p_ribbon_cut, _ribbon_cut &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L423">GitHub 원본</a></p><pre><code>def p_ribbon_cut(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    ribbons = int_list(d.get(&quot;ribbons&quot;), &quot;input.ribbons must be a list of ints&quot;)
+    require(len(ribbons) &gt;= 1, &quot;input.ribbons must be non-empty&quot;)
+    for r in ribbons:
+        require(r &gt;= 1, &quot;each ribbon length must be &gt;= 1&quot;)
+    pieces = as_int(d.get(&quot;pieces&quot;), &quot;input.pieces must be an int&quot;)
+    require(pieces &gt;= 1, &quot;input.pieces must be &gt;= 1&quot;)
+    return {&quot;length&quot;: _ribbon_cut(ribbons, pieces)}
+
+def _ribbon_cut(ribbons: list[int], pieces: int) -&gt; int:
+    lo, hi = 1, max(ribbons)
+    if not _feasible_piece_count(ribbons, lo, pieces):
+        return 0
+    best = 0
+    while lo &lt;= hi:
+        mid = (lo + hi) // 2
+        if _feasible_piece_count(ribbons, mid, pieces):
+            best = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
+# ---------------------------------------------------------------------------
+# p-tower-shadow — monotonic stack, strict &quot;taller&quot; only
+# ---------------------------------------------------------------------------</code></pre></div><div role="tabpanel" id="panel-p-ribbon-cut-java" aria-labelledby="tab-p-ribbon-cut-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; prepareRibbonCut, computeRibbonCut &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L62">GitHub 원본</a></p><pre><code>    static Prepared prepareRibbonCut(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        long[] ribbons = Json.toLongArray(Json.get(in, &quot;ribbons&quot;));
+        long pieces = Json.asLong(Json.get(in, &quot;pieces&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeRibbonCut(ribbons, pieces);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;length&quot;, (Long) r);
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static long computeRibbonCut(long[] ribbons, long pieces) {
+        long maxLen = 0;
+        for (long r : ribbons) {
+            maxLen = Math.max(maxLen, r);
+        }
+        long lo = 1;
+        long hi = maxLen;
+        long ans = 0;
+        while (lo &lt;= hi) {
+            long mid = lo + (hi - lo) / 2;
+            if (piecesAtLength(ribbons, mid, pieces) &gt;= pieces) {
+                ans = mid;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return ans;
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 정답 이분탐색(binary search on the answer), 단조 판정 술어(monotone feasibility predicate) 위에서 경계를 찾는 유형. 배열을 탐색하는 대신 답이 될 수 있는 정수 공간을 탐색하고, "이 값이 가능한가"라는 예/아니오 판정이 그 공간에서 한 번만 뒤집힌다는 성질에 기대어 <code>O(log(범위))</code>로 경계를 좁힌다. 자르기·나누기·최소-최대 계열 문제에서 반복적으로 등장하는 표준 형태다.</p>
 <p>이 저장소가 이 문제를 재출제로 인정하는 근거는 셋이다.</p>
 <p><strong>설정이 새롭다.</strong> 리본을 잘라 같은 길이 조각을 만드는 배경은 이 저장소를 위해 새로 쓴 것이지, 기존 문제의 지문을 변수명만 바꿔 옮긴 게 아니다.</p>
 <p><strong>추가 제약이 풀이의 모양을 바꾼다.</strong> 조각 길이를 정수로 강제하고 <code>pieces</code>의 상한을 <code>10^12</code>까지 올린 것이 핵심이다. 정수 제약은 이분탐색의 경계 조건(<code>floor</code> 나눗셈, 하한을 0이 아니라 1로 잡아야 하는 이유)을 실제로 건드리고, <code>pieces</code> 상한은 판정 함수 내부의 누적합이 32비트를 넘는 지점에서 답이 결정되도록 만든다. 둘 다 표준 이분탐색 틀 위에 얹히는 장식이 아니라, 그 틀 안에서 실제로 조심해야 하는 지점을 만든다.</p>

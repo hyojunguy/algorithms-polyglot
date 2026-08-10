@@ -48,4 +48,45 @@
     input.addEventListener("input", apply);
     apply();
   });
+
+  // --- language tabs -------------------------------------------------------
+  // Without this file every panel renders stacked and the page is still whole;
+  // with it, one language shows at a time. Selection is remembered so a reader
+  // comparing Rust across ten pages doesn't re-click on each one.
+  var saved = null;
+  try { saved = localStorage.getItem("apg-lang"); } catch (e) { /* private mode */ }
+
+  document.querySelectorAll("[data-codetabs]").forEach(function (box) {
+    var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
+    var panels = Array.prototype.slice.call(box.querySelectorAll('[role="tabpanel"]'));
+    if (!tabs.length) return;
+    box.classList.add("js");
+
+    function select(tab, remember) {
+      tabs.forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+      panels.forEach(function (p) { p.hidden = p.id !== tab.getAttribute("aria-controls"); });
+      if (remember) {
+        try { localStorage.setItem("apg-lang", tab.textContent.trim()); } catch (e) { /* ok */ }
+      }
+    }
+
+    var initial = tabs[0];
+    if (saved) {
+      var hit = tabs.filter(function (t) { return t.textContent.trim() === saved; })[0];
+      if (hit) initial = hit;
+    }
+    select(initial, false);
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener("click", function () { select(tab, true); });
+      tab.addEventListener("keydown", function (e) {
+        var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+        if (j === null) return;
+        e.preventDefault();
+        var next = tabs[(j + tabs.length) % tabs.length];
+        next.focus();
+        select(next, true);
+      });
+    });
+  });
 })();

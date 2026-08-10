@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프림 알고리즘 (이진 힙) — algorithms-polyglot</title>
+<meta name="description" content="프림 알고리즘 (이진 힙)(prim) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="프림 알고리즘 (이진 힙) — algorithms-polyglot">
+<meta property="og:description" content="프림 알고리즘 (이진 힙)(prim) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Minimum Spanning Trees &middot; <code>prim</code></p>
+  <h1>프림 알고리즘 (이진 힙)</h1>
+  <p class="lede"><code>O((V+E) log V)</code> <span class="tag medium">MEDIUM</span>
+   &middot; 위와 동일하게 Min Cost to Connect All Points(LC1584)의 대안 풀이. NeetCode 150의 &quot;Advanced Graphs&quot; 카테고리에 MST가 포함됨.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>가중치가 있는 무방향 연결 그래프에서 최소 신장 트리를 찾습니다. 크루스칼과 목적은 동일하지만 접근 방식이 다르며, 이미 완성된 트리를 하나의 덩어리로 놓고 그 경계를 조금씩 넓혀가는 방식으로 동작합니다. 간선 수보다 정점 수가 훨씬 적은 밀집 그래프이거나, 트리가 커지는 과정을 하나의 연결된 덩어리로 유지해야 하는 상황에서 특히 적합합니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>임의의 정점 하나에서 시작해 신장 트리에 속한 정점 집합을 하나씩 늘려가는 그리디 방식입니다. 현재까지 트리에 포함된 정점들과, 아직 포함되지 않은 정점들 사이를 잇는 간선 중 가중치가 가장 작은 간선을 매번 골라 트리에 추가하고, 그 간선의 새 끝점을 트리 집합에 편입시킵니다. 이 과정을 모든 정점이 트리에 포함될 때까지 반복합니다.</p>
+<p>효율적인 구현에서는 아직 트리에 포함되지 않은 각 정점에 대해 트리까지의 최소 연결 비용을 추적하는 값을 유지합니다. 새 정점이 트리에 편입될 때마다 그 정점과 인접한, 아직 트리 밖에 있는 정점들의 최소 연결 비용을 갱신할 수 있는지 검사합니다. 이 갱신 과정은 다익스트라의 완화 연산과 형태가 매우 비슷한데, 차이는 다익스트라가 시작점으로부터의 누적 거리를 추적하는 반면 프림은 트리까지의 단일 간선 비용만 추적한다는 점입니다.</p>
+<p>크루스칼과 마찬가지로 프림 역시 컷 성질에 근거를 둡니다. 현재 트리에 속한 정점 집합과 그렇지 않은 나머지 정점 집합 사이의 컷을 생각하면, 그 컷을 가로지르는 간선 중 가중치가 최소인 간선은 반드시 최소 신장 트리에 포함될 수 있습니다. 프림은 매 단계마다 정확히 이 컷에서 최소 간선을 고르는 알고리즘이므로, 반복할 때마다 안전하게 트리를 확장할 수 있습니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>이진 힙을 우선순위 큐로 사용해 아직 트리에 속하지 않은 정점 중 최소 연결 비용을 가진 정점을 매번 꺼내는 구조입니다. 정점을 꺼내는 연산이 정점 수만큼, 연결 비용을 갱신하는 연산이 간선 수만큼 일어나고 각 연산이 로그 V 시간이 걸리므로 전체 시간 복잡도는 O(E log V)가 됩니다. 인접 행렬로 구현해 매번 선형 탐색으로 최솟값을 찾는 방식은 밀집 그래프에서는 오히려 유리할 수 있지만, 일반적인 희소 그래프에서는 힙 기반 구현이 더 낫습니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>다익스트라와 마찬가지로 이진 힙에는 스테일 엔트리가 쌓일 수 있으므로, 큐에서 정점을 꺼낼 때 이미 트리에 포함된 정점이면 건너뛰는 처리를 해야 합니다.</li><li>트리까지의 최소 연결 비용과 시작점으로부터의 누적 거리를 혼동하면 다익스트라를 구현하는 셈이 되어 결과가 최소 신장 트리와 달라질 수 있습니다.</li><li>그래프가 연결되어 있지 않으면 시작 정점이 속한 연결 요소만 트리로 완성되고 나머지 정점은 도달하지 못하므로, 이런 경우를 별도로 처리하거나 검출해야 합니다.</li><li>인접 리스트에 같은 정점 쌍을 잇는 중복 간선이 있을 때 가중치가 큰 쪽을 걸러내지 않으면 불필요한 힙 연산이 늘어나거나 최적이 아닌 간선이 먼저 채택될 수 있습니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-prim-go" aria-controls="panel-prim-go" aria-selected="true">Go</button><button role="tab" id="tab-prim-c" aria-controls="panel-prim-c" aria-selected="false">C</button><button role="tab" id="tab-prim-cpp" aria-controls="panel-prim-cpp" aria-selected="false">C++</button><button role="tab" id="tab-prim-rust" aria-controls="panel-prim-rust" aria-selected="false">Rust</button><button role="tab" id="tab-prim-python" aria-controls="panel-prim-python" aria-selected="false">Python</button><button role="tab" id="tab-prim-java" aria-controls="panel-prim-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-prim-go" aria-labelledby="tab-prim-go" tabindex="0"><p class="meta codesrc"><code>impl/go/mst.go</code> &middot; preparePrim, primSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/mst.go#L98">GitHub 원본</a></p><pre><code>func preparePrim(raw json.RawMessage) (preparedRun, error) {
+	n, edges, err := parseGraphOnly(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		total, components := primSolve(n, edges)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;total_weight&quot;: total, &quot;components&quot;: components}
+	}, nil
+}
+
+func primSolve(n int, edges []edge) (int64, int) {
+	adj := buildAdjacency(n, edges, false)
+	visited := make([]bool, n)
+	var total int64
+	components := 0
+
+	for s := 0; s &lt; n; s++ {
+		if visited[s] {
+			continue
+		}
+		components++
+		visited[s] = true
+		h := &amp;dijkstraHeap{}
+		for _, nb := range adj[s] {
+			heap.Push(h, pqItem{dist: nb.w, v: nb.to})
+		}
+		for h.Len() &gt; 0 {
+			it := heap.Pop(h).(pqItem)
+			if visited[it.v] {
+				continue
+			}
+			visited[it.v] = true
+			total += it.dist
+			for _, nb := range adj[it.v] {
+				if !visited[nb.to] {
+					heap.Push(h, pqItem{dist: nb.w, v: nb.to})
+				}
+			}
+		}
+	}
+	return total, components
+}</code></pre></div><div role="tabpanel" id="panel-prim-c" aria-labelledby="tab-prim-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/mst.c</code> &middot; prim_run &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/mst.c#L121">GitHub 원본</a></p><pre><code>static int64_t prim_run(const void *vin, void **out) {
+    const MstInput *in = vin;
+    int64_t t0 = now_ns();
+    CSR g = csr_build(&amp;in-&gt;el, false);
+    int64_t n = g.n;
+
+    bool *visited = xcalloc((size_t)(n &gt; 0 ? n : 1), sizeof(bool));
+    /* Exact upper bound on total pushes over the whole run: one per
+     * component start (&lt;= n) plus at most one per arc (each vertex is
+     * popped/visited exactly once, so its outgoing arcs are scanned - and
+     * potentially pushed - exactly once, ever). */
+    PHeapItem *heap = xmalloc((size_t)(n + g.total_arcs + 1) * sizeof(PHeapItem));
+    int64_t heap_size = 0;
+
+    int64_t total_weight = 0;
+    int64_t components = 0;
+    for (int64_t start = 0; start &lt; n; start++) {
+        if (visited[start]) continue;
+        components++;
+        heap_size = 0;
+        pheap_push(heap, &amp;heap_size, (PHeapItem){0, start});
+        while (heap_size &gt; 0) {
+            PHeapItem top = pheap_pop(heap, &amp;heap_size);
+            if (visited[top.vertex]) continue;
+            visited[top.vertex] = true;
+            total_weight += top.weight;
+            for (int64_t e = g.head[top.vertex]; e &lt; g.head[top.vertex + 1]; e++) {
+                int64_t v = g.to[e];
+                if (!visited[v]) pheap_push(heap, &amp;heap_size, (PHeapItem){g.wt[e], v});
+            }
+        }
+    }
+    free(heap);
+    free(visited);
+    csr_free(&amp;g);
+
+    int64_t t1 = now_ns();
+    MstResult *r = xmalloc(sizeof(MstResult));
+    r-&gt;total_weight = total_weight;
+    r-&gt;components = components;
+    *out = r;
+    return t1 - t0;
+}</code></pre></div><div role="tabpanel" id="panel-prim-cpp" aria-labelledby="tab-prim-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/mst.cpp</code> &middot; primBody, run_prim &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/mst.cpp#L82">GitHub 원본</a></p><pre><code>MstResult primBody(const MstInput&amp; in) {
+    const std::size_t n = static_cast&lt;std::size_t&gt;(in.graph.n);
+    std::vector&lt;std::vector&lt;std::pair&lt;int, Int&gt;&gt;&gt; adj(n);
+    for (const auto&amp; e : in.graph.edges) {
+        adj[static_cast&lt;std::size_t&gt;(e.u)].emplace_back(static_cast&lt;int&gt;(e.v), e.w);
+        adj[static_cast&lt;std::size_t&gt;(e.v)].emplace_back(static_cast&lt;int&gt;(e.u), e.w);
+    }
+
+    std::vector&lt;char&gt; visited(n, 0);
+    using HeapEntry = std::pair&lt;Int, int&gt;;  // (edge weight, vertex)
+    MstResult r;
+
+    for (std::size_t seed = 0; seed &lt; n; ++seed) {
+        if (visited[seed]) continue;
+        ++r.components;
+        std::priority_queue&lt;HeapEntry, std::vector&lt;HeapEntry&gt;, std::greater&lt;&gt;&gt; heap;
+        visited[seed] = 1;
+        for (const auto&amp; [v, w] : adj[seed]) {
+            if (!visited[static_cast&lt;std::size_t&gt;(v)]) heap.emplace(w, v);
+        }
+        while (!heap.empty()) {
+            const auto [w, u] = heap.top();
+            heap.pop();
+            if (visited[static_cast&lt;std::size_t&gt;(u)]) continue;
+            visited[static_cast&lt;std::size_t&gt;(u)] = 1;
+            r.totalWeight += w;
+            for (const auto&amp; [v, vw] : adj[static_cast&lt;std::size_t&gt;(u)]) {
+                if (!visited[static_cast&lt;std::size_t&gt;(v)]) heap.emplace(vw, v);
+            }
+        }
+    }
+    return r;
+}
+
+json::Value run_prim(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;MstInput, MstResult&gt;(input, repeat, warmup, ns, parseMstInput, primBody,
+                                          serializeMstResult);
+}</code></pre></div><div role="tabpanel" id="panel-prim-rust" aria-labelledby="tab-prim-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/mst.rs</code> &middot; prim &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/mst.rs#L66">GitHub 원본</a></p><pre><code>pub fn prim(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let g = parse_graph(get(input, &quot;graph&quot;)?)?;
+
+    let ((total_weight, components), ns) = time_repeats(warmup, repeat, || {
+        let adj = build_adjacency(&amp;g, false);
+        let n = g.n;
+        let mut visited = vec![false; n];
+        let mut total_weight = 0i64;
+        let mut components = 0i64;
+        for start in 0..n {
+            if visited[start] {
+                continue;
+            }
+            components += 1;
+            visited[start] = true;
+            let mut heap: BinaryHeap&lt;Reverse&lt;(i64, usize)&gt;&gt; = BinaryHeap::new();
+            for &amp;(v, w) in &amp;adj[start] {
+                heap.push(Reverse((w, v)));
+            }
+            while let Some(Reverse((w, v))) = heap.pop() {
+                if visited[v] {
+                    continue;
+                }
+                visited[v] = true;
+                total_weight += w;
+                for &amp;(u2, w2) in &amp;adj[v] {
+                    if !visited[u2] {
+                        heap.push(Reverse((w2, u2)));
+                    }
+                }
+            }
+        }
+        (total_weight, components)
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;total_weight&quot;.into(), Value::from(total_weight));
+    out.insert(&quot;components&quot;.into(), Value::from(components));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-prim-python" aria-labelledby="tab-prim-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/mst.py</code> &middot; prim, _prim &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/mst.py#L55">GitHub 원본</a></p><pre><code>def prim(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    n, edges = parse_graph(d.get(&quot;graph&quot;))
+    total, components = _prim(n, build_adjacency(n, edges, directed=False,
+                                                   sort_neighbors=False))
+    return {&quot;total_weight&quot;: total, &quot;components&quot;: components}
+
+def _prim(n: int, adj: list[list[tuple[int, int]]]) -&gt; tuple[int, int]:
+    visited = [False] * n
+    total = 0
+    components = 0
+    for start in range(n):
+        if visited[start]:
+            continue
+        components += 1
+        visited[start] = True
+        heap = [(w, v) for v, w in adj[start]]
+        heapq.heapify(heap)
+        while heap:
+            w, v = heapq.heappop(heap)
+            if visited[v]:
+                continue
+            visited[v] = True
+            total += w
+            for nb, w2 in adj[v]:
+                if not visited[nb]:
+                    heapq.heappush(heap, (w2, nb))
+    return total, components</code></pre></div><div role="tabpanel" id="panel-prim-java" aria-labelledby="tab-prim-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Mst.java</code> &middot; preparePrim, prim &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Mst.java#L72">GitHub 원본</a></p><pre><code>    static Prepared preparePrim(Object input) {
+        Map&lt;String, Object&gt; graphJson = Json.asObject(Json.get(Json.asObject(input), &quot;graph&quot;));
+        int n = Graph.readN(graphJson);
+        long[][] edges = Graph.readEdges(graphJson);
+        Supplier&lt;Object&gt; body = () -&gt; prim(Graph.buildCsr(n, edges, false));
+        return new Prepared(body, Mst::forestOutput);
+    }
+
+    private static Object[] prim(Graph.Csr csr) {
+        int n = csr.n;
+        boolean[] inTree = new boolean[n];
+        long total = 0;
+        int components = 0;
+        PriorityQueue&lt;long[]&gt; pq = new PriorityQueue&lt;&gt;((a, b) -&gt; Long.compare(a[0], b[0]));
+        for (int s = 0; s &lt; n; s++) {
+            if (inTree[s]) {
+                continue;
+            }
+            components++;
+            inTree[s] = true;
+            pushEdges(csr, s, inTree, pq);
+            while (!pq.isEmpty()) {
+                long[] top = pq.poll();
+                int v = (int) top[1];
+                if (inTree[v]) {
+                    continue;
+                }
+                inTree[v] = true;
+                total += top[0];
+                pushEdges(csr, v, inTree, pq);
+            }
+        }
+        return new Object[]{total, (long) components};
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>prim/edge-parallel</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;graph&quot;: {
+  &quot;edges&quot;: [
+   [
+    0,
+    1,
+    5
+   ],
+   [
+    0,
+    1,
+    2
+   ],
+   [
+    1,
+    2,
+    1
+   ]
+  ],
+  &quot;n&quot;: 3
+ }
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;components&quot;: 1,
+ &quot;total_weight&quot;: 3
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"graph": {...}}</code> — 무향, 연결이 아닐 수 있음</li><li>output: <code>{"total_weight": int, "components": int}</code> — 최소 신장 <strong>숲</strong>의 총 가중치와</li></ul>
+<p>연결 성분 수. (간선 집합은 동률에서 갈리므로 내지 않는다.)</p>
+<ul><li>잰다: kruskal 은 정렬+union-find 전체, prim 은 힙 전체. 두 출력은 항상 일치해야 한다.</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

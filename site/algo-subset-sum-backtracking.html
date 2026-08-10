@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부분집합 합 (백트래킹) — algorithms-polyglot</title>
+<meta name="description" content="부분집합 합 (백트래킹)(subset-sum-backtracking) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="부분집합 합 (백트래킹) — algorithms-polyglot">
+<meta property="og:description" content="부분집합 합 (백트래킹)(subset-sum-backtracking) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Backtracking &middot; <code>subset-sum-backtracking</code></p>
+  <h1>부분집합 합 (백트래킹)</h1>
+  <p class="lede"><code>O(2^n) worst</code> <span class="tag high">HIGH</span>
+   &middot; Subsets(LC78), Combination Sum(LC39), Partition Equal Subset Sum의 brute-force 버전, Word Search(LC79)와 함께 &quot;10~12개 핵심 패턴&quot; 목록에 backtracking(permutations/subsets/recursion depth)이 명시적으로 포함됨.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>정수들의 집합과 목표값이 주어졌을 때, 그 집합의 부분집합 중 합이 목표값과 정확히 일치하는 부분집합이 존재하는지, 혹은 그런 부분집합을 실제로 찾는 문제입니다. 입력은 정수 배열과 목표값이고, 출력은 존재 여부(참/거짓) 또는 조건을 만족하는 부분집합 자체입니다. 자원 배분이나 예산 분배처럼 정확히 특정 합계를 맞춰야 하는 상황을 모델링할 때 쓰입니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>백트래킹 방식은 배열의 원소를 순서대로 하나씩 검토하면서, 각 원소마다 "이 원소를 부분집합에 포함한다"와 "포함하지 않는다"는 두 갈래로 탐색을 분기합니다. 이는 이진 트리 형태의 탐색 공간을 형성하며, 트리의 각 리프 노드가 하나의 가능한 부분집합에 대응합니다. 재귀 함수는 현재까지 선택한 원소들의 합과 다음에 검토할 원소의 인덱스를 상태로 들고 다니며, 남은 원소를 모두 검토했을 때 누적 합이 목표값과 같으면 해를 찾은 것으로 처리합니다.</p>
+<p>탐색의 효율을 크게 좌우하는 것은 가지치기입니다. 원소가 모두 음이 아닌 정수라면, 현재까지의 누적 합이 이미 목표값을 초과한 시점에서 그 가지의 나머지 선택은 살펴볼 필요가 없으므로 즉시 되돌아갑니다. 또한 남은 원소를 전부 더해도 목표값에 미치지 못한다면 그 가지 역시 더 탐색할 이유가 없습니다. 이런 가지치기를 적용하면 유지되는 불변식은 "현재 탐색 중인 가지는 아직 목표값에 도달할 가능성이 남아 있다"는 것이며, 이 가능성이 사라지는 즉시 탐색을 중단합니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>가지치기가 전혀 없는 순수한 형태에서는 각 원소마다 포함/미포함이라는 두 가지 선택이 독립적으로 존재하므로, n개의 원소에 대해 전체 부분집합의 개수인 2^n가지 경우를 모두 검토해야 할 수 있습니다. 재귀 트리의 깊이가 n이고 각 노드에서 두 갈래로 분기하는 이진 트리 구조이므로 리프 노드의 개수가 2^n이 되고, 이것이 시간 복잡도가 O(2^n)이 되는 이유입니다. 실전에서는 합 초과나 도달 불가능 조건에 의한 가지치기로 실제 탐색되는 노드 수가 이보다 훨씬 적어지지만, 최악의 경우(예를 들어 모든 원소가 매우 작고 목표값이 넉넉한 경우)에는 여전히 지수 시간이 소요될 수 있습니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>음수 원소가 포함된 배열에서 "누적 합이 목표값을 넘으면 가지치기"라는 규칙을 그대로 적용하면 음수를 더해 다시 목표값에 도달하는 경우를 놓치게 됩니다.</li><li>동일한 값이 여러 번 등장하는 배열에서 중복된 부분집합을 걸러내야 하는 경우, 정렬 후 같은 레벨에서 동일한 값을 건너뛰는 처리를 빠뜨리면 같은 해가 중복으로 계산됩니다.</li><li>재귀 상태로 부분집합 자체를 리스트로 들고 다닐 때, 원소를 추가한 뒤 되돌아오는 시점에 제거하는 것을 잊으면 이후 탐색에 이전 선택이 잘못 남아 있게 됩니다.</li><li>원소 개수가 많아 2^n이 실용적인 시간 안에 끝나지 않을 정도로 커지는 입력에서는, 동적 계획법 기반의 다항 시간(단 목표값 크기에 비례하는 유사 다항) 해법으로 전환하는 편이 낫다는 점을 놓치기 쉽습니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-subset-sum-backtracking-go" aria-controls="panel-subset-sum-backtracking-go" aria-selected="true">Go</button><button role="tab" id="tab-subset-sum-backtracking-c" aria-controls="panel-subset-sum-backtracking-c" aria-selected="false">C</button><button role="tab" id="tab-subset-sum-backtracking-cpp" aria-controls="panel-subset-sum-backtracking-cpp" aria-selected="false">C++</button><button role="tab" id="tab-subset-sum-backtracking-rust" aria-controls="panel-subset-sum-backtracking-rust" aria-selected="false">Rust</button><button role="tab" id="tab-subset-sum-backtracking-python" aria-controls="panel-subset-sum-backtracking-python" aria-selected="false">Python</button><button role="tab" id="tab-subset-sum-backtracking-java" aria-controls="panel-subset-sum-backtracking-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-subset-sum-backtracking-go" aria-labelledby="tab-subset-sum-backtracking-go" tabindex="0"><p class="meta codesrc"><code>impl/go/backtracking.go</code> &middot; parseSubsetSum, prepareSubsetSumBacktracking, subsetSumBacktrack &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/backtracking.go#L76">GitHub 원본</a></p><pre><code>func parseSubsetSum(raw json.RawMessage) (subsetSumInput, error) {
+	if err := requireFields(raw, &quot;a&quot;, &quot;target&quot;); err != nil {
+		return subsetSumInput{}, err
+	}
+	var in subsetSumInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return in, fmt.Errorf(&quot;expected {\&quot;a\&quot;:[int,...],\&quot;target\&quot;:int}: %w&quot;, err)
+	}
+	return in, nil
+}
+
+func prepareSubsetSumBacktracking(raw json.RawMessage) (preparedRun, error) {
+	in, err := parseSubsetSum(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		exists, subset := subsetSumBacktrack(in.A, in.Target)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;exists&quot;: exists, &quot;subset&quot;: subset}
+	}, nil
+}
+
+func subsetSumBacktrack(a []int64, target int64) (bool, []int) {
+	n := len(a)
+	suffixSum := make([]int64, n+1)
+	for i := n - 1; i &gt;= 0; i-- {
+		suffixSum[i] = suffixSum[i+1] + a[i]
+	}
+	chosen := make([]int, 0)
+
+	var rec func(i int, rem int64) bool
+	rec = func(i int, rem int64) bool {
+		if rem == 0 {
+			return true
+		}
+		if i &gt;= n || rem &lt; 0 || rem &gt; suffixSum[i] {
+			return false
+		}
+		if a[i] &lt;= rem {
+			chosen = append(chosen, i)
+			if rec(i+1, rem-a[i]) {
+				return true
+			}
+			chosen = chosen[:len(chosen)-1]
+		}
+		return rec(i+1, rem)
+	}
+
+	if !rec(0, target) {
+		return false, make([]int, 0)
+	}
+	return true, chosen
+}</code></pre></div><div role="tabpanel" id="panel-subset-sum-backtracking-c" aria-labelledby="tab-subset-sum-backtracking-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/backtracking.c</code> &middot; subsetsum_parse, subsetsum_free_input, subsetsum_backtracking_run, subsetsum_emit, subsetsum_free_result, register_backtracking &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/backtracking.c#L120">GitHub 원본</a></p><pre><code>static void *subsetsum_parse(const JsonValue *input) {
+    const JsonValue *a_v = json_obj_get(input, &quot;a&quot;);
+    const JsonValue *t_v = json_obj_get(input, &quot;target&quot;);
+    if (!json_is_array(a_v) || !json_is_int(t_v)) { set_err(&quot;input.a (array) and input.target (int) required&quot;); return NULL; }
+    size_t n = json_arr_len(a_v);
+    SubsetSumInput *in = xmalloc(sizeof(SubsetSumInput));
+    in-&gt;n = n;
+    in-&gt;target = json_int(t_v);
+    in-&gt;a = xmalloc(n * sizeof(int64_t));
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(a_v, i);
+        if (!json_is_int(e) || json_int(e) &lt;= 0) { set_err(&quot;input.a[%zu] must be a positive integer&quot;, i); free(in-&gt;a); free(in); return NULL; }
+        in-&gt;a[i] = json_int(e);
+    }
+    return in;
+}
+
+static void subsetsum_free_input(void *p) { SubsetSumInput *in = p; free(in-&gt;a); free(in); }
+
+static int64_t subsetsum_backtracking_run(const void *vin, void **out) {
+    const SubsetSumInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+    int64_t target = in-&gt;target;
+
+    bool *chosen = xcalloc((size_t)n, sizeof(bool));
+    int *phase = xcalloc((size_t)(n + 1), sizeof(int));
+    int64_t sum = 0;
+    bool success = false;
+    int64_t i = 0;
+    while (!success) {
+        if (i &lt; 0) break; /* exhausted the whole tree: no solution */
+        if (i == n) {
+            if (sum == target) { success = true; break; }
+            i--;
+            if (i &gt;= 0 &amp;&amp; chosen[i]) { sum -= in-&gt;a[i]; chosen[i] = false; }
+            continue;
+        }
+        int ph = phase[i];
+        if (ph == 0) {
+            phase[i] = 1;
+            if (sum + in-&gt;a[i] &lt;= target) {
+                chosen[i] = true;
+                sum += in-&gt;a[i];
+                phase[i + 1] = 0;
+                i++;
+            }
+            continue;
+        }
+        if (ph == 1) {
+            phase[i] = 2;
+            phase[i + 1] = 0;
+            i++;
+            continue;
+        }
+        i--;
+        if (i &gt;= 0 &amp;&amp; chosen[i]) { sum -= in-&gt;a[i]; chosen[i] = false; }
+    }
+
+    int64_t *subset = NULL;
+    size_t subset_len = 0;
+    if (success) {
+        for (int64_t k = 0; k &lt; n; k++) if (chosen[k]) subset_len++;
+        if (subset_len &gt; 0) {
+            subset = xmalloc(subset_len * sizeof(int64_t));
+            size_t p = 0;
+            for (int64_t k = 0; k &lt; n; k++) if (chosen[k]) subset[p++] = k;
+        }
+    }
+    free(chosen);
+    free(phase);
+
+    int64_t t1 = now_ns();
+    SubsetSumResult *r = xmalloc(sizeof(SubsetSumResult));
+    r-&gt;exists = success;
+    r-&gt;subset = subset;
+    r-&gt;subset_len = subset_len;
+    *out = r;
+    return t1 - t0;
+}
+
+static void subsetsum_emit(JsonWriter *w, const void *vr) {
+    const SubsetSumResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;exists&quot;); jw_bool(w, r-&gt;exists);
+    jw_sep(w); jw_key(w, &quot;subset&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;subset_len; i++) { jw_sep(w); jw_int(w, r-&gt;subset[i]); }
+    jw_arr_end(w);
+    jw_obj_end(w);
+}
+
+static void subsetsum_free_result(void *vr) { SubsetSumResult *r = vr; free(r-&gt;subset); free(r); }
+
+void register_backtracking(AlgoEntry *out, size_t *count) {
+    out[(*count)++] = (AlgoEntry){&quot;n-queens&quot;, nqueens_parse, nqueens_free_input, nqueens_run, nqueens_emit, nqueens_free_result};
+    out[(*count)++] = (AlgoEntry){&quot;subset-sum-backtracking&quot;, subsetsum_parse, subsetsum_free_input, subsetsum_backtracking_run, subsetsum_emit, subsetsum_free_result};
+    out[(*count)++] = (AlgoEntry){&quot;text-segmentation&quot;, textseg_parse, textseg_free_input, textseg_run, textseg_emit, textseg_free_result};
+}</code></pre></div><div role="tabpanel" id="panel-subset-sum-backtracking-cpp" aria-labelledby="tab-subset-sum-backtracking-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/backtracking.cpp</code> &middot; parseSubsetSumInput, subsetSumBacktrackingBody, serializeSubsetSumResult, run_subset_sum_backtracking &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/backtracking.cpp#L112">GitHub 원본</a></p><pre><code>SubsetSumInput parseSubsetSumInput(const json::Value&amp; input) {
+    SubsetSumInput in;
+    in.a = parseIntArray(input.at(&quot;a&quot;));
+    in.target = input.at(&quot;target&quot;).asInt();
+    return in;
+}
+
+SubsetSumResult subsetSumBacktrackingBody(const SubsetSumInput&amp; in) {
+    SubsetSumResult r;
+    const std::size_t n = in.a.size();
+
+    std::vector&lt;Int&gt; suffixSum(n + 1, 0);
+    for (std::size_t i = n; i-- &gt; 0;) {
+        suffixSum[i] = suffixSum[i + 1] + std::max&lt;Int&gt;(in.a[i], 0);
+    }
+
+    struct Frame {
+        std::size_t index;
+        Int remaining;
+        int state;  // 0 = try include, 1 = try skip, 2 = exhausted
+    };
+    std::vector&lt;Frame&gt; stack;
+    std::vector&lt;std::size_t&gt; chosen;
+    stack.push_back(Frame{0, in.target, 0});
+
+    while (!stack.empty()) {
+        Frame&amp; f = stack.back();
+        if (f.remaining == 0) {
+            r.exists = true;
+            r.subsetIndices.assign(chosen.begin(), chosen.end());
+            break;
+        }
+        if (f.index &gt;= n || f.remaining &lt; 0 || suffixSum[f.index] &lt; f.remaining) {
+            stack.pop_back();
+            if (!stack.empty() &amp;&amp; stack.back().state == 1) chosen.pop_back();
+            continue;
+        }
+        if (f.state == 0) {
+            f.state = 1;
+            chosen.push_back(f.index);
+            stack.push_back(Frame{f.index + 1, f.remaining - in.a[f.index], 0});
+        } else if (f.state == 1) {
+            f.state = 2;
+            stack.push_back(Frame{f.index + 1, f.remaining, 0});
+        } else {
+            stack.pop_back();
+            if (!stack.empty() &amp;&amp; stack.back().state == 1) chosen.pop_back();
+        }
+    }
+    std::sort(r.subsetIndices.begin(), r.subsetIndices.end());
+    return r;
+}
+
+json::Value serializeSubsetSumResult(const SubsetSumResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;exists&quot;, json::Value::boolean(r.exists));
+    json::Value subset = json::Value::array();
+    if (r.exists) {
+        for (const Int idx : r.subsetIndices) subset.push(json::Value::integer(idx));
+    }
+    out.set(&quot;subset&quot;, std::move(subset));
+    return out;
+}
+
+json::Value run_subset_sum_backtracking(const json::Value&amp; input, int repeat, int warmup,
+                                         std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;SubsetSumInput, SubsetSumResult&gt;(input, repeat, warmup, ns, parseSubsetSumInput,
+                                                      subsetSumBacktrackingBody,
+                                                      serializeSubsetSumResult);
+}</code></pre></div><div role="tabpanel" id="panel-subset-sum-backtracking-rust" aria-labelledby="tab-subset-sum-backtracking-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/backtracking.rs</code> &middot; subset_sum_search, subset_sum_backtracking &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/backtracking.rs#L65">GitHub 원본</a></p><pre><code>fn subset_sum_search(
+    i: usize,
+    remaining: i64,
+    a: &amp;[i64],
+    suffix_sum: &amp;[i64],
+    chosen: &amp;mut Vec&lt;usize&gt;,
+) -&gt; bool {
+    if remaining == 0 {
+        return true;
+    }
+    if i == a.len() || remaining &lt; 0 || remaining &gt; suffix_sum[i] {
+        return false;
+    }
+    chosen.push(i);
+    if subset_sum_search(i + 1, remaining - a[i], a, suffix_sum, chosen) {
+        return true;
+    }
+    chosen.pop();
+    subset_sum_search(i + 1, remaining, a, suffix_sum, chosen)
+}
+
+pub fn subset_sum_backtracking(
+    input: &amp;Value,
+    warmup: usize,
+    repeat: usize,
+) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let a = int_array(get(input, &quot;a&quot;)?)?;
+    let target = as_i64(get(input, &quot;target&quot;)?)?;
+
+    let ((exists, subset), ns) = time_repeats(warmup, repeat, || {
+        let n = a.len();
+        let mut suffix_sum = vec![0i64; n + 1];
+        for i in (0..n).rev() {
+            suffix_sum[i] = suffix_sum[i + 1] + a[i];
+        }
+        let mut chosen = Vec::new();
+        let found = subset_sum_search(0, target, a.as_slice(), &amp;suffix_sum, &amp;mut chosen);
+        (found, if found { chosen } else { Vec::new() })
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;exists&quot;.into(), Value::from(exists));
+    out.insert(&quot;subset&quot;.into(), usize_arr(&amp;subset));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-subset-sum-backtracking-python" aria-labelledby="tab-subset-sum-backtracking-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/dp.py</code> &middot; subset_sum_dp, _subset_sum_dp &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/dp.py#L218">GitHub 원본</a></p><pre><code>def subset_sum_dp(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    a = int_list(d.get(&quot;a&quot;), &quot;input.a must be a list of ints&quot;)
+    target = as_int(d.get(&quot;target&quot;), &quot;input.target must be an int&quot;)
+    exists, subset = _subset_sum_dp(a, target)
+    return {&quot;exists&quot;: exists, &quot;subset&quot;: subset}
+
+def _subset_sum_dp(a: list[int], target: int) -&gt; tuple[bool, list[int]]:
+    n = len(a)
+    if target &lt; 0:
+        return False, []
+    # reach[i] = set of sums achievable using a[i:], capped at target (anything larger
+    # is useless and would blow up memory for no benefit). Built suffix-first so the
+    # forward reconstruction below (same tie-break as subset_sum_backtracking) can
+    # query &quot;is `target` achievable from position i onward&quot; in O(1).
+    reach: list[set[int]] = [set() for _ in range(n + 1)]
+    reach[n].add(0)
+    for i in range(n - 1, -1, -1):
+        nxt = reach[i + 1]
+        cur = set(nxt)
+        for s in nxt:
+            s2 = s + a[i]
+            if s2 &lt;= target:
+                cur.add(s2)
+        reach[i] = cur
+    if target not in reach[0]:
+        return False, []
+    chosen: list[int] = []
+    remaining = target
+    for i in range(n):
+        if remaining == 0:
+            break
+        if a[i] &lt;= remaining and (remaining - a[i]) in reach[i + 1]:
+            chosen.append(i)
+            remaining -= a[i]
+    return True, chosen</code></pre></div><div role="tabpanel" id="panel-subset-sum-backtracking-java" aria-labelledby="tab-subset-sum-backtracking-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Dp.java</code> &middot; prepareSubsetSumDp, computeSubsetSumDp &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Dp.java#L348">GitHub 원본</a></p><pre><code>    static Prepared prepareSubsetSumDp(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        long[] a = Json.toLongArray(Json.get(in, &quot;a&quot;));
+        long target = Json.asLong(Json.get(in, &quot;target&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeSubsetSumDp(a, target);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            int[] idxs = (int[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;exists&quot;, idxs != null);
+            out.put(&quot;subset&quot;, idxs == null ? new ArrayList&lt;&gt;() : Json.intArrayToJson(idxs));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static int[] computeSubsetSumDp(long[] a, long target) {
+        int n = a.length;
+        if (target &lt; 0) {
+            return null;
+        }
+        int t = (int) target;
+        boolean[][] dp = new boolean[n + 1][t + 1];
+        dp[n][0] = true;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            int ai = (int) a[i];
+            for (int s = 0; s &lt;= t; s++) {
+                boolean skip = dp[i + 1][s];
+                boolean include = ai &lt;= s &amp;&amp; dp[i + 1][s - ai];
+                dp[i][s] = skip || include;
+            }
+        }
+        if (!dp[0][t]) {
+            return null;
+        }
+        int[] chosen = new int[n];
+        int len = 0;
+        long remaining = target;
+        for (int i = 0; i &lt; n &amp;&amp; remaining &gt; 0; i++) {
+            if (a[i] &lt;= remaining &amp;&amp; dp[i + 1][(int) (remaining - a[i])]) {
+                chosen[len++] = i;
+                remaining -= a[i];
+            }
+        }
+        return Arrays.copyOf(chosen, len);
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>subset-sum-backtracking/edge-dups</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;a&quot;: [
+  3,
+  3,
+  3,
+  3
+ ],
+ &quot;target&quot;: 9
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;exists&quot;: true,
+ &quot;subset&quot;: [
+  0,
+  1,
+  2
+ ]
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"a": [int, ...], "target": int}</code> — 양의 정수</li><li>output: <code>{"exists": bool, "subset": [int, ...]}</code> — <code>subset</code> 은 <strong>인덱스</strong> 오름차순,</li></ul>
+<p>여러 해가 있으면 <strong>인덱스 수열이 사전순으로 가장 작은 것</strong>. 없으면 <code>[]</code>.</p>
+<ul><li>잰다: 탐색 전체 (가지치기 포함)</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

@@ -36,7 +36,10 @@ jobs:
       # Markdown block, a missing or duplicated H1, or an attribute that swallowed
       # its own tag. A broken page fails the job instead of being published.
       - name: Verify
-        run: python3 tools/build_site.py --check
+        run: |
+          python3 tools/check_notes.py
+          python3 tools/extract_code.py --check > /dev/null
+          python3 tools/build_site.py --check
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -81,7 +81,307 @@ for _, idx := range order {
     if first || starts[idx] &gt;= lastEnd {   // 가드는 &#x27;사용&#x27;만 지킨다</code></pre>
 <p><code>first ||</code>는 <code>lastEnd</code>를 <strong>읽는 것</strong>은 막지만 <strong>초기화하는 시점</strong>은 막지 못한다. <code>jobs</code>가 빈 배열이면 <code>starts[0]</code>에서 그대로 패닉한다. 컴파일러도 벡터 테스트도 이걸 잡지 못했고, <code>var lastEnd int64</code>로 미리 선언해 인덱싱 자체를 없애는 방식으로 고쳤다.</p>
 <h3 id="이-문제에서-가져갈-것">이 문제에서 가져갈 것</h3>
-<p>"타이브레이크는 절차로 정의한다"와 "타이브레이크는 사전순 최소다"는 서로 다른 스펙이고, 괄호 안에 "이렇게 하면 그 답이 나온다"를 덧붙이는 순간 그 둘이 같다는 <strong>검증되지 않은 주장</strong>을 스펙에 박아 넣는 셈이 된다. 이번엔 세 명이 각자 다른 방법으로 그 주장이 틀렸다는 것을 증명했다. 그리고 함정 벡터는 만들었다고 작동하는 게 아니라, 일부러 틀린 구현으로 쏴봐서 실제로 잡히는지 확인해야 한다는 것도 같은 문제 안에서 두 번 확인됐다(오버플로 상한과 trap-tie 둘 다 처음엔 통과됐다).</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 구간 그리디(interval scheduling), 끝 시각 기준 선택 + 교환논증(exchange argument)에 의한 최적성 증명.</p>
+<p>"타이브레이크는 절차로 정의한다"와 "타이브레이크는 사전순 최소다"는 서로 다른 스펙이고, 괄호 안에 "이렇게 하면 그 답이 나온다"를 덧붙이는 순간 그 둘이 같다는 <strong>검증되지 않은 주장</strong>을 스펙에 박아 넣는 셈이 된다. 이번엔 세 명이 각자 다른 방법으로 그 주장이 틀렸다는 것을 증명했다. 그리고 함정 벡터는 만들었다고 작동하는 게 아니라, 일부러 틀린 구현으로 쏴봐서 실제로 잡히는지 확인해야 한다는 것도 같은 문제 안에서 두 번 확인됐다(오버플로 상한과 trap-tie 둘 다 처음엔 통과됐다).</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-kiln-schedule-go" aria-controls="panel-p-kiln-schedule-go" aria-selected="true">Go</button><button role="tab" id="tab-p-kiln-schedule-c" aria-controls="panel-p-kiln-schedule-c" aria-selected="false">C</button><button role="tab" id="tab-p-kiln-schedule-cpp" aria-controls="panel-p-kiln-schedule-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-kiln-schedule-rust" aria-controls="panel-p-kiln-schedule-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-kiln-schedule-python" aria-controls="panel-p-kiln-schedule-python" aria-selected="false">Python</button><button role="tab" id="tab-p-kiln-schedule-java" aria-controls="panel-p-kiln-schedule-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-kiln-schedule-go" aria-labelledby="tab-p-kiln-schedule-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_kiln_schedule.go</code> &middot; prepareKilnSchedule, kilnScheduleSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_kiln_schedule.go#L31">GitHub 원본</a></p><pre><code>func prepareKilnSchedule(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;jobs&quot;, &quot;cooldown&quot;); err != nil {
+		return nil, err
+	}
+	var in kilnScheduleInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;jobs\&quot;:[[start,end],...],\&quot;cooldown\&quot;:int}: %w&quot;, err)
+	}
+	if in.Cooldown &lt; 0 {
+		return nil, fmt.Errorf(&quot;cooldown must be &gt;= 0, got %d&quot;, in.Cooldown)
+	}
+	starts := make([]int64, len(in.Jobs))
+	ends := make([]int64, len(in.Jobs))
+	for i, j := range in.Jobs {
+		if len(j) != 2 {
+			return nil, fmt.Errorf(&quot;job %d: expected [start,end], got %v&quot;, i, j)
+		}
+		if j[0] &gt;= j[1] {
+			return nil, fmt.Errorf(&quot;job %d: start must be &lt; end&quot;, i)
+		}
+		starts[i], ends[i] = j[0], j[1]
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		count, chosen := kilnScheduleSolve(starts, ends, in.Cooldown)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;count&quot;: count, &quot;chosen&quot;: chosen}
+	}, nil
+}
+
+func kilnScheduleSolve(starts, ends []int64, cooldown int64) (int, []int) {
+	n := len(starts)
+	order := make([]int, n)
+	for i := range order {
+		order[i] = i
+	}
+	sort.Sort(byEndStartIndex{starts: starts, ends: ends, order: order})
+
+	chosen := make([]int, 0)
+	var lastEnd int64 // unread while first==true short-circuits below
+	first := true
+	for _, idx := range order {
+		if first || starts[idx] &gt;= lastEnd+cooldown {
+			chosen = append(chosen, idx)
+			lastEnd = ends[idx]
+			first = false
+		}
+	}
+	sortInts(chosen)
+	return len(chosen), chosen
+}</code></pre></div><div role="tabpanel" id="panel-p-kiln-schedule-c" aria-labelledby="tab-p-kiln-schedule-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; kiln_parse, kiln_free_input, cmp_kiln_order, kiln_run, kiln_emit, kiln_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L428">GitHub 원본</a></p><pre><code>static void *kiln_parse(const JsonValue *input) {
+    const JsonValue *jv = json_obj_get(input, &quot;jobs&quot;);
+    const JsonValue *cv = json_obj_get(input, &quot;cooldown&quot;);
+    if (!json_is_array(jv) || !json_is_int(cv)) { set_err(&quot;input.jobs (array) and input.cooldown (int) required&quot;); return NULL; }
+    int64_t cooldown = json_int(cv);
+    if (cooldown &lt; 0) { set_err(&quot;input.cooldown must be &gt;= 0&quot;); return NULL; }
+    size_t n = json_arr_len(jv);
+    KilnInput *in = xmalloc(sizeof(KilnInput));
+    in-&gt;n = n;
+    in-&gt;cooldown = cooldown;
+    in-&gt;start = xmalloc(n * sizeof(int64_t));
+    in-&gt;end = xmalloc(n * sizeof(int64_t));
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(jv, i);
+        if (!json_is_array(e) || json_arr_len(e) != 2) { set_err(&quot;input.jobs[%zu] must be [start,end]&quot;, i); free(in-&gt;start); free(in-&gt;end); free(in); return NULL; }
+        in-&gt;start[i] = json_int(json_arr_get(e, 0));
+        in-&gt;end[i] = json_int(json_arr_get(e, 1));
+        if (in-&gt;start[i] &gt;= in-&gt;end[i]) { set_err(&quot;input.jobs[%zu] must have start &lt; end&quot;, i); free(in-&gt;start); free(in-&gt;end); free(in); return NULL; }
+    }
+    return in;
+}
+
+static void kiln_free_input(void *p) { KilnInput *in = p; free(in-&gt;start); free(in-&gt;end); free(in); }
+
+static int cmp_kiln_order(const void *pa, const void *pb) {
+    int64_t a = *(const int64_t *)pa, b = *(const int64_t *)pb;
+    const KilnInput *in = g_kiln_ctx.in;
+    if (in-&gt;end[a] != in-&gt;end[b]) return (in-&gt;end[a] &gt; in-&gt;end[b]) - (in-&gt;end[a] &lt; in-&gt;end[b]);
+    if (in-&gt;start[a] != in-&gt;start[b]) return (in-&gt;start[a] &gt; in-&gt;start[b]) - (in-&gt;start[a] &lt; in-&gt;start[b]);
+    return (a &gt; b) - (a &lt; b);
+}
+
+static int64_t kiln_run(const void *vin, void **out) {
+    const KilnInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+
+    int64_t *order = n &gt; 0 ? xmalloc((size_t)n * sizeof(int64_t)) : NULL;
+    for (int64_t i = 0; i &lt; n; i++) order[i] = i;
+    g_kiln_ctx.in = in;
+    if (n &gt; 1) qsort(order, (size_t)n, sizeof(int64_t), cmp_kiln_order);
+
+    I64Vec chosen; i64v_init(&amp;chosen);
+    int64_t last_end = 0;
+    bool have_last = false;
+    for (int64_t k = 0; k &lt; n; k++) {
+        int64_t idx = order[k];
+        if (!have_last || in-&gt;start[idx] &gt;= last_end + in-&gt;cooldown) {
+            i64v_push(&amp;chosen, idx);
+            last_end = in-&gt;end[idx];
+            have_last = true;
+        }
+    }
+    free(order);
+    qsort(chosen.data, chosen.len, sizeof(int64_t), cmp_i64_asc);
+
+    int64_t t1 = now_ns();
+    KilnResult *r = xmalloc(sizeof(KilnResult));
+    r-&gt;count = (int64_t)chosen.len;
+    r-&gt;chosen = chosen.data;
+    r-&gt;chosen_len = chosen.len;
+    *out = r;
+    return t1 - t0;
+}
+
+static void kiln_emit(JsonWriter *w, const void *vr) {
+    const KilnResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;chosen&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;chosen_len; i++) { jw_sep(w); jw_int(w, r-&gt;chosen[i]); }
+    jw_arr_end(w);
+    jw_sep(w); jw_key(w, &quot;count&quot;); jw_int(w, r-&gt;count);
+    jw_obj_end(w);
+}
+
+static void kiln_free_result(void *vr) { KilnResult *r = vr; free(r-&gt;chosen); free(r); }</code></pre></div><div role="tabpanel" id="panel-p-kiln-schedule-cpp" aria-labelledby="tab-p-kiln-schedule-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems3.cpp</code> &middot; parseKilnScheduleInput, kilnScheduleBody, serializeKilnScheduleResult, run_kiln_schedule &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems3.cpp#L29">GitHub 원본</a></p><pre><code>KilnScheduleInput parseKilnScheduleInput(const json::Value&amp; input) {
+    KilnScheduleInput in;
+    for (const auto&amp; entry : input.at(&quot;jobs&quot;).items()) {
+        const auto&amp; pair = entry.items();
+        if (pair.size() != 2) throw json::SchemaError(&quot;kiln-schedule job must be [start, end]&quot;);
+        const Int s = pair[0].asInt();
+        const Int e = pair[1].asInt();
+        if (s &gt;= e) throw json::SchemaError(&quot;kiln-schedule requires start &lt; end&quot;);
+        in.start.push_back(s);
+        in.end.push_back(e);
+    }
+    in.cooldown = input.at(&quot;cooldown&quot;).asInt();
+    if (in.cooldown &lt; 0) throw json::SchemaError(&quot;kiln-schedule cooldown must be &gt;= 0&quot;);
+    return in;
+}
+
+KilnScheduleResult kilnScheduleBody(const KilnScheduleInput&amp; in) {
+    const std::size_t n = in.start.size();
+    std::vector&lt;std::size_t&gt; order(n);
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::sort(order.begin(), order.end(), [&amp;](std::size_t a, std::size_t b) {
+        if (in.end[a] != in.end[b]) return in.end[a] &lt; in.end[b];
+        if (in.start[a] != in.start[b]) return in.start[a] &lt; in.start[b];
+        return a &lt; b;
+    });
+
+    KilnScheduleResult r;
+    Int lastEnd = std::numeric_limits&lt;Int&gt;::min();
+    for (const std::size_t idx : order) {
+        if (in.start[idx] &gt;= lastEnd) {
+            r.chosen.push_back(static_cast&lt;Int&gt;(idx));
+            lastEnd = in.end[idx] + in.cooldown;
+        }
+    }
+    std::sort(r.chosen.begin(), r.chosen.end());
+    return r;
+}
+
+json::Value serializeKilnScheduleResult(const KilnScheduleResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;count&quot;, json::Value::integer(static_cast&lt;Int&gt;(r.chosen.size())));
+    json::Value chosen = json::Value::array();
+    for (const Int idx : r.chosen) chosen.push(json::Value::integer(idx));
+    out.set(&quot;chosen&quot;, std::move(chosen));
+    return out;
+}
+
+json::Value run_kiln_schedule(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;KilnScheduleInput, KilnScheduleResult&gt;(
+        input, repeat, warmup, ns, parseKilnScheduleInput, kilnScheduleBody, serializeKilnScheduleResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-kiln-schedule-rust" aria-labelledby="tab-p-kiln-schedule-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/kiln_schedule.rs</code> &middot; kiln_schedule &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/kiln_schedule.rs#L22">GitHub 원본</a></p><pre><code>pub fn kiln_schedule(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let jobs = parse_jobs(get(input, &quot;jobs&quot;)?)?;
+    let cooldown = as_i64(get(input, &quot;cooldown&quot;)?)?;
+
+    let (chosen, ns) = time_repeats(warmup, repeat, || {
+        let n = jobs.len();
+        let mut order: Vec&lt;usize&gt; = (0..n).collect();
+        // total order: end asc, then start asc, then original index asc
+        order.sort_unstable_by(|&amp;a, &amp;b| {
+            let (sa, ea) = jobs[a];
+            let (sb, eb) = jobs[b];
+            ea.cmp(&amp;eb).then(sa.cmp(&amp;sb)).then(a.cmp(&amp;b))
+        });
+
+        let mut chosen: Vec&lt;usize&gt; = Vec::new();
+        let mut last_end: Option&lt;i64&gt; = None;
+        for &amp;idx in &amp;order {
+            let (start, end) = jobs[idx];
+            let ok = match last_end {
+                None =&gt; true,
+                Some(le) =&gt; start &gt;= le + cooldown,
+            };
+            if ok {
+                chosen.push(idx);
+                last_end = Some(end);
+            }
+        }
+        chosen.sort_unstable();
+        chosen
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;count&quot;.into(), Value::from(chosen.len() as i64));
+    out.insert(&quot;chosen&quot;.into(), usize_arr(&amp;chosen));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-kiln-schedule-python" aria-labelledby="tab-p-kiln-schedule-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; p_kiln_schedule, _kiln_schedule &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L95">GitHub 원본</a></p><pre><code>def p_kiln_schedule(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    raw = as_list(d.get(&quot;jobs&quot;), &quot;input.jobs must be a list&quot;)
+    jobs: list[tuple[int, int]] = []
+    for item in raw:
+        pair = as_list(item, &quot;each job must be [start, end]&quot;)
+        require(len(pair) == 2, &quot;each job must have exactly 2 elements&quot;)
+        s = as_int(pair[0], &quot;start must be an int&quot;)
+        e = as_int(pair[1], &quot;end must be an int&quot;)
+        require(s &lt; e, &quot;job start must be &lt; end&quot;)
+        jobs.append((s, e))
+    cooldown = as_int(d.get(&quot;cooldown&quot;), &quot;input.cooldown must be an int&quot;)
+    require(cooldown &gt;= 0, &quot;input.cooldown must be &gt;= 0&quot;)
+    count, chosen = _kiln_schedule(jobs, cooldown)
+    return {&quot;count&quot;: count, &quot;chosen&quot;: chosen}
+
+def _kiln_schedule(jobs: list[tuple[int, int]], cooldown: int) -&gt; tuple[int, list[int]]:
+    # End ascending, then start ascending, then index ascending: the exchange
+    # argument in problem.md only goes through with this exact ordering — sorting
+    # by end alone leaves same-end jobs in language-dependent order.
+    order = sorted(range(len(jobs)), key=lambda i: (jobs[i][1], jobs[i][0], i))
+    chosen: list[int] = []
+    last_end: int | None = None
+    for i in order:
+        start, end = jobs[i]
+        if last_end is None or start &gt;= last_end + cooldown:
+            chosen.append(i)
+            last_end = end
+    chosen.sort()
+    return len(chosen), chosen
+
+
+# ---------------------------------------------------------------------------
+# p-transfer-fare — Dijkstra over (vertex, last-line-ridden) states
+# ---------------------------------------------------------------------------</code></pre></div><div role="tabpanel" id="panel-p-kiln-schedule-java" aria-labelledby="tab-p-kiln-schedule-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; prepareKilnSchedule, selectKilnJobs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L289">GitHub 원본</a></p><pre><code>    static Prepared prepareKilnSchedule(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        List&lt;Object&gt; jobsJson = Json.asArray(Json.get(in, &quot;jobs&quot;));
+        int n = jobsJson.size();
+        long[] start = new long[n];
+        long[] end = new long[n];
+        for (int i = 0; i &lt; n; i++) {
+            List&lt;Object&gt; pair = Json.asArray(jobsJson.get(i));
+            start[i] = Json.asLong(pair.get(0));
+            end[i] = Json.asLong(pair.get(1));
+        }
+        long cooldown = Json.asLong(Json.get(in, &quot;cooldown&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; selectKilnJobs(start, end, cooldown);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            int[] chosen = (int[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;count&quot;, (long) chosen.length);
+            out.put(&quot;chosen&quot;, Json.intArrayToJson(chosen));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static int[] selectKilnJobs(long[] start, long[] end, long cooldown) {
+        int n = start.length;
+        Integer[] order = new Integer[n];
+        for (int i = 0; i &lt; n; i++) {
+            order[i] = i;
+        }
+        Arrays.sort(order, (x, y) -&gt; {
+            if (end[x] != end[y]) {
+                return Long.compare(end[x], end[y]);
+            }
+            if (start[x] != start[y]) {
+                return Long.compare(start[x], start[y]);
+            }
+            return Integer.compare(x, y);
+        });
+
+        List&lt;Integer&gt; chosen = new ArrayList&lt;&gt;();
+        long lastEnd = 0;
+        boolean any = false;
+        for (int idx : order) {
+            if (!any || start[idx] &gt;= lastEnd + cooldown) {
+                chosen.add(idx);
+                lastEnd = end[idx];
+                any = true;
+            }
+        }
+        chosen.sort(null);
+        int[] r = new int[chosen.size()];
+        for (int i = 0; i &lt; r.length; i++) {
+            r[i] = chosen.get(i);
+        }
+        return r;
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 구간 그리디(interval scheduling), 끝 시각 기준 선택 + 교환논증(exchange argument)에 의한 최적성 증명.</p>
 <p>이 문제를 재출제로 인정하는 근거는 다음 세 가지다.</p>
 <ol><li><strong>설정이 새롭다.</strong> 회의실·강의실이 아니라 도예 가마 예약으로 배경을 바꿨다. 자원은</li></ol>
 <p>하나, 겹치지 않는 구간을 최대 개수 선택한다는 뼈대는 같지만 표면 서사는 다르다.</p>

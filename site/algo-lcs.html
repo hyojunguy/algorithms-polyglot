@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>최장 공통 부분 수열 — algorithms-polyglot</title>
+<meta name="description" content="최장 공통 부분 수열(lcs) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="최장 공통 부분 수열 — algorithms-polyglot">
+<meta property="og:description" content="최장 공통 부분 수열(lcs) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Dynamic Programming &middot; <code>lcs</code></p>
+  <h1>최장 공통 부분 수열</h1>
+  <p class="lede"><code>O(nm)</code> <span class="tag high">HIGH</span>
+   &middot; Longest Common Subsequence(LC1143), Longest Palindromic Subsequence(LC516), Delete Operation for Two Strings(LC583), Shortest Common Supersequence(LC1092) — 전부 LCS 테이블 변형.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>문자열이나 시퀀스 두 개가 주어졌을 때, 각각에서 순서를 유지하며 값을 뽑아 만들 수 있는 공통 부분 수열 중 가장 긴 것의 길이를 구하는 문제입니다. 부분 수열은 연속일 필요가 없으며 두 시퀀스 모두에서 같은 순서로 등장하기만 하면 됩니다. 출력은 길이 하나의 정수가 기본이지만 실제 공통 부분 수열 자체를 요구하는 변형도 흔합니다. 버전 관리 도구의 diff, DNA 서열 정렬, 텍스트 유사도 비교처럼 두 시퀀스의 겹치는 구조를 찾는 문제에서 등장합니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p><code>dp[i][j]</code>를 첫 시퀀스의 앞 <code>i</code>개와 두 번째 시퀀스의 앞 <code>j</code>개 사이의 최장 공통 부분 수열 길이로 정의합니다. 두 시퀀스의 <code>i</code>번째, <code>j</code>번째 원소가 같다면 그 원소를 공통 부분 수열에 포함시킬 수 있으므로 <code>dp[i-1][j-1]</code>에 1을 더한 값이 됩니다. 원소가 다르다면 그 둘 중 하나는 답에 기여하지 못하므로, 첫 시퀀스에서 그 원소를 빼고 본 <code>dp[i-1][j]</code>와 두 번째 시퀀스에서 그 원소를 빼고 본 <code>dp[i][j-1]</code> 중 더 큰 값을 그대로 물려받습니다.</p>
+<p>이 점화식은 편집 거리와 테이블 모양은 같지만 의미가 다릅니다. 편집 거리는 최솟값을 찾는 문제이고 최장 공통 부분 수열은 최댓값을 찾는 문제이며, 삽입이나 삭제 같은 명시적 연산 대신 원소를 포함할지 말지를 결정합니다. 테이블을 채우는 순서는 동일하게 왼쪽 위에서 오른쪽 아래로 진행하며, 각 칸이 위 칸과 왼쪽 칸, 대각선 위 칸에만 의존하므로 한 번의 순회로 전체 테이블을 완성할 수 있습니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>두 시퀀스의 길이를 각각 <code>n</code>과 <code>m</code>이라 하면 상태의 개수는 두 인덱스의 모든 조합인 <code>(n+1) × (m+1)</code>가지입니다. 각 상태에서의 전이는 이웃한 세 칸 중 필요한 값을 비교하거나 더하는 상수 시간 작업이므로, 상태 수에 전이 비용을 곱한 전체 시간은 <code>O(nm)</code>이 됩니다. 이 문제 역시 두 시퀀스 사이의 정렬 관계를 표현하려면 두 인덱스를 동시에 추적할 수밖에 없어서, 더 낮은 차수의 일반해는 알려져 있지 않습니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>길이만 필요할 때는 1차원 배열로 압축할 수 있지만, 이때도 대각선 위 값을 미리 저장해 두지 않으면 방금 갱신한 값과 혼동됩니다.</li><li>원소가 같을 때와 다를 때의 분기를 반대로 짜기 쉬우므로, 같으면 대각선에서 오고 다르면 위 아래 중 큰 쪽을 취한다는 규칙을 코드에 명확히 반영해야 합니다.</li><li>실제 부분 수열을 복원하려면 테이블을 다 채운 뒤 오른쪽 아래에서부터 어느 방향으로 왔는지 역추적해야 하며, 값이 같을 때의 이동 방향을 일관되게 정해 두지 않으면 결과가 매번 달라질 수 있습니다.</li><li>빈 시퀀스를 입력으로 받았을 때 첫 행과 첫 열이 모두 0으로 초기화되어야 하는데 이를 빠뜨리면 잘못된 참조가 발생합니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-lcs-go" aria-controls="panel-lcs-go" aria-selected="true">Go</button><button role="tab" id="tab-lcs-c" aria-controls="panel-lcs-c" aria-selected="false">C</button><button role="tab" id="tab-lcs-cpp" aria-controls="panel-lcs-cpp" aria-selected="false">C++</button><button role="tab" id="tab-lcs-rust" aria-controls="panel-lcs-rust" aria-selected="false">Rust</button><button role="tab" id="tab-lcs-python" aria-controls="panel-lcs-python" aria-selected="false">Python</button><button role="tab" id="tab-lcs-java" aria-controls="panel-lcs-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-lcs-go" aria-labelledby="tab-lcs-go" tabindex="0"><p class="meta codesrc"><code>impl/go/dp.go</code> &middot; prepareLCS, lcsSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/dp.go#L148">GitHub 원본</a></p><pre><code>func prepareLCS(raw json.RawMessage) (preparedRun, error) {
+	in, err := parseTwoStrings(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		length, s := lcsSolve(in.S, in.T)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;length&quot;: length, &quot;lcs&quot;: s}
+	}, nil
+}
+
+func lcsSolve(s, t string) (int, string) {
+	n, m := len(s), len(t)
+	L := make([][]int32, n+1)
+	for i := range L {
+		L[i] = make([]int32, m+1)
+	}
+	for i := n - 1; i &gt;= 0; i-- {
+		for j := m - 1; j &gt;= 0; j-- {
+			if s[i] == t[j] {
+				L[i][j] = L[i+1][j+1] + 1
+			} else {
+				L[i][j] = int32(maxInt(int(L[i+1][j]), int(L[i][j+1])))
+			}
+		}
+	}
+	length := int(L[0][0])
+	if length == 0 {
+		return 0, &quot;&quot;
+	}
+
+	nextS := buildNextOccurrence(s)
+	nextT := buildNextOccurrence(t)
+
+	out := make([]byte, 0, length)
+	i, j := 0, 0
+	for L[i][j] &gt; 0 {
+		for c := 0; c &lt; byteAlphabet; c++ {
+			p := nextS[i][c]
+			q := nextT[j][c]
+			if p &gt;= n || q &gt;= m {
+				continue
+			}
+			if 1+int(L[p+1][q+1]) == int(L[i][j]) {
+				out = append(out, byte(c))
+				i, j = p+1, q+1
+				break
+			}
+		}
+	}
+	return length, string(out)
+}</code></pre></div><div role="tabpanel" id="panel-lcs-c" aria-labelledby="tab-lcs-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/dp_strings.c</code> &middot; lcsmemo_init, lcsmemo_free, lcsmemo_slot, lcsmemo_insert_raw, lcsmemo_rehash, lcsmemo_put, lcsmemo_get, lcs_cell_less, lcs_run, lcs_emit, lcs_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/dp_strings.c#L105">GitHub 원본</a></p><pre><code>static void lcsmemo_init(LcsMemo *m, size_t hint) {
+    m-&gt;cap = 64;
+    while (m-&gt;cap &lt; hint) m-&gt;cap *= 2;
+    m-&gt;keys = xcalloc(m-&gt;cap, sizeof(uint64_t));
+    m-&gt;occupied = xcalloc(m-&gt;cap, sizeof(bool));
+    m-&gt;vals = xcalloc(m-&gt;cap, sizeof(bool));
+    m-&gt;count = 0;
+}
+
+static void lcsmemo_free(LcsMemo *m) { free(m-&gt;keys); free(m-&gt;occupied); free(m-&gt;vals); }
+
+static size_t lcsmemo_slot(uint64_t key, size_t cap) {
+    uint64_t h = key;
+    h ^= h &gt;&gt; 33; h *= 0xff51afd7ed558ccdULL; h ^= h &gt;&gt; 33;
+    h *= 0xc4ceb9fe1a85ec53ULL; h ^= h &gt;&gt; 33;
+    return (size_t)(h &amp; (cap - 1)); /* cap is always a power of two */
+}
+
+static void lcsmemo_insert_raw(LcsMemo *m, uint64_t key, bool val) {
+    size_t idx = lcsmemo_slot(key, m-&gt;cap);
+    while (m-&gt;occupied[idx]) {
+        if (m-&gt;keys[idx] == key) { m-&gt;vals[idx] = val; return; }
+        idx = (idx + 1) &amp; (m-&gt;cap - 1);
+    }
+    m-&gt;keys[idx] = key; m-&gt;occupied[idx] = true; m-&gt;vals[idx] = val; m-&gt;count++;
+}
+
+static void lcsmemo_rehash(LcsMemo *m, size_t new_cap) {
+    uint64_t *ok = m-&gt;keys; bool *oo = m-&gt;occupied, *ov = m-&gt;vals; size_t oc = m-&gt;cap;
+    m-&gt;cap = new_cap;
+    m-&gt;keys = xcalloc(new_cap, sizeof(uint64_t));
+    m-&gt;occupied = xcalloc(new_cap, sizeof(bool));
+    m-&gt;vals = xcalloc(new_cap, sizeof(bool));
+    m-&gt;count = 0;
+    for (size_t i = 0; i &lt; oc; i++) if (oo[i]) lcsmemo_insert_raw(m, ok[i], ov[i]);
+    free(ok); free(oo); free(ov);
+}
+
+static void lcsmemo_put(LcsMemo *m, uint64_t key, bool val) {
+    if ((m-&gt;count + 1) * 10 &gt;= m-&gt;cap * 7) lcsmemo_rehash(m, m-&gt;cap * 2);
+    lcsmemo_insert_raw(m, key, val);
+}
+
+static bool lcsmemo_get(const LcsMemo *m, uint64_t key, bool *out) {
+    size_t idx = lcsmemo_slot(key, m-&gt;cap);
+    while (m-&gt;occupied[idx]) {
+        if (m-&gt;keys[idx] == key) { *out = m-&gt;vals[idx]; return true; }
+        idx = (idx + 1) &amp; (m-&gt;cap - 1);
+    }
+    return false;
+}
+
+static bool lcs_cell_less(LcsCmpCtx *ctx, int64_t i1, int64_t j1, int64_t i2, int64_t j2) {
+    if (i1 == i2 &amp;&amp; j1 == j2) return false;
+    int64_t id1 = i1 * ctx-&gt;stride + j1, id2 = i2 * ctx-&gt;stride + j2;
+    uint64_t key = (uint64_t)id1 * (uint64_t)ctx-&gt;total_cells + (uint64_t)id2;
+    bool cached;
+    if (lcsmemo_get(&amp;ctx-&gt;memo, key, &amp;cached)) return cached;
+    int c1 = ctx-&gt;nxt[id1], c2 = ctx-&gt;nxt[id2];
+    bool result;
+    if (c1 == -1 &amp;&amp; c2 == -1) {
+        result = false;
+    } else if (c1 != c2) {
+        result = c1 &lt; c2;
+    } else {
+        result = lcs_cell_less(ctx, ctx-&gt;peel_i[id1], ctx-&gt;peel_j[id1], ctx-&gt;peel_i[id2], ctx-&gt;peel_j[id2]);
+    }
+    lcsmemo_put(&amp;ctx-&gt;memo, key, result);
+    return result;
+}
+
+static int64_t lcs_run(const void *vin, void **out) {
+    const TwoStringInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;sn, m = (int64_t)in-&gt;tn;
+    int64_t stride = m + 1;
+    int64_t total_cells = (n + 1) * stride;
+    int64_t *suf = xmalloc((size_t)total_cells * sizeof(int64_t));
+    int *nextchar = xmalloc((size_t)total_cells * sizeof(int)); /* -1 sentinel: no next char */
+    int8_t *trans = xmalloc((size_t)total_cells * sizeof(int8_t)); /* 0=match 1=skip_s 2=skip_t, -1=n/a */
+    int64_t *peel_i = xmalloc((size_t)total_cells * sizeof(int64_t));
+    int64_t *peel_j = xmalloc((size_t)total_cells * sizeof(int64_t));
+#define SUF(i, j) suf[(i) * stride + (j)]
+#define NXT(i, j) nextchar[(i) * stride + (j)]
+#define TRN(i, j) trans[(i) * stride + (j)]
+#define PKI(i, j) peel_i[(i) * stride + (j)]
+#define PKJ(i, j) peel_j[(i) * stride + (j)]
+
+    for (int64_t j = 0; j &lt;= m; j++) { SUF(n, j) = 0; NXT(n, j) = -1; TRN(n, j) = -1; }
+    for (int64_t i = 0; i &lt;= n; i++) { SUF(i, m) = 0; NXT(i, m) = -1; TRN(i, m) = -1; }
+
+    LcsCmpCtx ctx = { .nxt = nextchar, .peel_i = peel_i, .peel_j = peel_j, .stride = stride, .total_cells = total_cells };
+    lcsmemo_init(&amp;ctx.memo, 1024);
+
+    for (int64_t ii = n; ii-- &gt; 0;) {
+        for (int64_t jj = m; jj-- &gt; 0;) {
+            int64_t len_match = -1, len_skip_s = SUF(ii + 1, jj), len_skip_t = SUF(ii, jj + 1);
+            int char_match = -1, char_skip_s = NXT(ii + 1, jj), char_skip_t = NXT(ii, jj + 1);
+            if (in-&gt;s[ii] == in-&gt;t[jj]) {
+                len_match = SUF(ii + 1, jj + 1) + 1;
+                char_match = (unsigned char)in-&gt;s[ii];
+            }
+            int64_t best_len = len_skip_s;
+            if (len_skip_t &gt; best_len) best_len = len_skip_t;
+            if (len_match &gt; best_len) best_len = len_match;
+
+            int best_char = -1;
+            if (best_len &gt; 0) {
+                if (len_match == best_len) best_char = char_match;
+                if (len_skip_s == best_len &amp;&amp; (best_char &lt; 0 || char_skip_s &lt; best_char)) best_char = char_skip_s;
+                if (len_skip_t == best_len &amp;&amp; (best_char &lt; 0 || char_skip_t &lt; best_char)) best_char = char_skip_t;
+            }
+            SUF(ii, jj) = best_len;
+            NXT(ii, jj) = best_char;
+
+            if (best_len == 0) { TRN(ii, jj) = -1; continue; }
+
+            int8_t chosen = -1;
+            int64_t rest_i = -1, rest_j = -1;
+            if (len_match == best_len &amp;&amp; char_match == best_char) {
+                int64_t ri = ii + 1, rj = jj + 1;
+                if (chosen &lt; 0 || lcs_cell_less(&amp;ctx, ri, rj, rest_i, rest_j)) { chosen = 0; rest_i = ri; rest_j = rj; }
+            }
+            if (len_skip_s == best_len &amp;&amp; char_skip_s == best_char) {
+                int64_t ri = PKI(ii + 1, jj), rj = PKJ(ii + 1, jj);
+                if (chosen &lt; 0 || lcs_cell_less(&amp;ctx, ri, rj, rest_i, rest_j)) { chosen = 1; rest_i = ri; rest_j = rj; }
+            }
+            if (len_skip_t == best_len &amp;&amp; char_skip_t == best_char) {
+                int64_t ri = PKI(ii, jj + 1), rj = PKJ(ii, jj + 1);
+                if (chosen &lt; 0 || lcs_cell_less(&amp;ctx, ri, rj, rest_i, rest_j)) { chosen = 2; rest_i = ri; rest_j = rj; }
+            }
+            TRN(ii, jj) = chosen;
+            if (chosen == 0) { PKI(ii, jj) = ii + 1; PKJ(ii, jj) = jj + 1; }
+            else if (chosen == 1) { PKI(ii, jj) = PKI(ii + 1, jj); PKJ(ii, jj) = PKJ(ii + 1, jj); }
+            else { PKI(ii, jj) = PKI(ii, jj + 1); PKJ(ii, jj) = PKJ(ii, jj + 1); }
+        }
+    }
+    lcsmemo_free(&amp;ctx.memo);
+
+    int64_t length = SUF(0, 0);
+    char *lcs_str = xmalloc((size_t)length + 1);
+    int64_t ci = 0, cj = 0, out_pos = 0, remaining = length;
+    while (remaining &gt; 0) {
+        switch (TRN(ci, cj)) {
+            case 0: lcs_str[out_pos++] = in-&gt;s[ci]; ci++; cj++; remaining--; break;
+            case 1: ci++; break;
+            default: cj++; break;
+        }
+    }
+    lcs_str[out_pos] = &#x27;\0&#x27;;
+
+#undef SUF
+#undef NXT
+#undef TRN
+#undef PKI
+#undef PKJ
+    free(suf); free(nextchar); free(trans); free(peel_i); free(peel_j);
+    int64_t t1 = now_ns();
+    LcsResult *r = xmalloc(sizeof(LcsResult));
+    r-&gt;lcs = lcs_str;
+    r-&gt;len = (size_t)length;
+    *out = r;
+    return t1 - t0;
+}
+
+static void lcs_emit(JsonWriter *w, const void *vr) {
+    const LcsResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;lcs&quot;); jw_str(w, r-&gt;lcs);
+    jw_sep(w); jw_key(w, &quot;length&quot;); jw_int(w, (int64_t)r-&gt;len);
+    jw_obj_end(w);
+}
+
+static void lcs_free_result(void *vr) { LcsResult *r = vr; free(r-&gt;lcs); free(r); }</code></pre></div><div role="tabpanel" id="panel-lcs-cpp" aria-labelledby="tab-lcs-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/dp.cpp</code> &middot; parseLcsInput, lcsBody, serializeLcsResult, run_lcs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/dp.cpp#L191">GitHub 원본</a></p><pre><code>LcsInput parseLcsInput(const json::Value&amp; input) {
+    LcsInput in;
+    in.s = input.at(&quot;s&quot;).asString();
+    in.t = input.at(&quot;t&quot;).asString();
+    return in;
+}
+
+LcsResult lcsBody(const LcsInput&amp; in) {
+    const std::size_t n = in.s.size();
+    const std::size_t m = in.t.size();
+    const std::size_t rowStride = m + 1;
+    std::vector&lt;int&gt; suffixLen((n + 1) * rowStride, 0);
+    const auto at = [&amp;](std::size_t i, std::size_t j) -&gt; int&amp; { return suffixLen[i * rowStride + j]; };
+
+    for (std::size_t i = n; i-- &gt; 0;) {
+        for (std::size_t j = m; j-- &gt; 0;) {
+            if (in.s[i] == in.t[j]) {
+                at(i, j) = at(i + 1, j + 1) + 1;
+            } else {
+                at(i, j) = std::max(at(i + 1, j), at(i, j + 1));
+            }
+        }
+    }
+
+    constexpr std::size_t kAlphabet = 256;
+    // nextOccS[c][i] = smallest index &gt;= i in s with byte value c, or n if none.
+    std::vector&lt;std::array&lt;std::uint32_t, kAlphabet&gt;&gt; nextOccS(n + 1);
+    std::vector&lt;std::array&lt;std::uint32_t, kAlphabet&gt;&gt; nextOccT(m + 1);
+    nextOccS[n].fill(static_cast&lt;std::uint32_t&gt;(n));
+    for (std::size_t i = n; i-- &gt; 0;) {
+        nextOccS[i] = nextOccS[i + 1];
+        nextOccS[i][static_cast&lt;unsigned char&gt;(in.s[i])] = static_cast&lt;std::uint32_t&gt;(i);
+    }
+    nextOccT[m].fill(static_cast&lt;std::uint32_t&gt;(m));
+    for (std::size_t j = m; j-- &gt; 0;) {
+        nextOccT[j] = nextOccT[j + 1];
+        nextOccT[j][static_cast&lt;unsigned char&gt;(in.t[j])] = static_cast&lt;std::uint32_t&gt;(j);
+    }
+
+    LcsResult r;
+    r.length = at(0, 0);
+    std::size_t i = 0;
+    std::size_t j = 0;
+    for (Int remaining = r.length; remaining &gt; 0; --remaining) {
+        for (unsigned c = 0; c &lt; kAlphabet; ++c) {
+            const std::uint32_t ni = nextOccS[i][c];
+            const std::uint32_t nj = nextOccT[j][c];
+            if (ni &gt;= n || nj &gt;= m) continue;
+            if (at(ni + 1, nj + 1) + 1 == static_cast&lt;int&gt;(remaining) &amp;&amp;
+                at(ni, nj) == static_cast&lt;int&gt;(remaining)) {
+                r.lcs.push_back(static_cast&lt;char&gt;(c));
+                i = ni + 1;
+                j = nj + 1;
+                break;
+            }
+        }
+    }
+    return r;
+}
+
+json::Value serializeLcsResult(const LcsResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;lcs&quot;, json::Value::string(r.lcs));
+    out.set(&quot;length&quot;, json::Value::integer(r.length));
+    return out;
+}
+
+json::Value run_lcs(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;LcsInput, LcsResult&gt;(input, repeat, warmup, ns, parseLcsInput, lcsBody,
+                                          serializeLcsResult);
+}</code></pre></div><div role="tabpanel" id="panel-lcs-rust" aria-labelledby="tab-lcs-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/dp.rs</code> &middot; lcs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/dp.rs#L95">GitHub 원본</a></p><pre><code>pub fn lcs(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let s = crate::common::as_str(get(input, &quot;s&quot;)?)?.as_bytes().to_vec();
+    let t = crate::common::as_str(get(input, &quot;t&quot;)?)?.as_bytes().to_vec();
+
+    let (result, ns) = time_repeats(warmup, repeat, || {
+        let (n, m) = (s.len(), t.len());
+        // dp[i][j] = LCS length of s[i..], t[j..]
+        let mut dp = vec![vec![0i32; m + 1]; n + 1];
+        for i in (0..n).rev() {
+            for j in (0..m).rev() {
+                dp[i][j] = if s[i] == t[j] {
+                    dp[i + 1][j + 1] + 1
+                } else {
+                    dp[i + 1][j].max(dp[i][j + 1])
+                };
+            }
+        }
+
+        // next[i][c] = smallest index &gt;= i in s with byte c (n if none).
+        let next_pos = |bytes: &amp;[u8]| -&gt; Vec&lt;[u32; ALPHABET]&gt; {
+            let len = bytes.len();
+            let mut next = vec![[len as u32; ALPHABET]; len + 1];
+            for i in (0..len).rev() {
+                next[i] = next[i + 1];
+                next[i][bytes[i] as usize] = i as u32;
+            }
+            next
+        };
+        let next_s = next_pos(&amp;s);
+        let next_t = next_pos(&amp;t);
+
+        let total_len = dp[0][0] as usize;
+        let mut result = Vec::with_capacity(total_len);
+        let (mut i, mut j) = (0usize, 0usize);
+        let mut remaining = dp[0][0];
+        while remaining &gt; 0 {
+            let mut found = false;
+            for c in 0..ALPHABET {
+                let si = next_s[i][c];
+                let tj = next_t[j][c];
+                if (si as usize) &lt; n
+                    &amp;&amp; (tj as usize) &lt; m
+                    &amp;&amp; dp[si as usize + 1][tj as usize + 1] == remaining - 1
+                {
+                    result.push(c as u8);
+                    i = si as usize + 1;
+                    j = tj as usize + 1;
+                    remaining -= 1;
+                    found = true;
+                    break;
+                }
+            }
+            debug_assert!(found, &quot;dp[0][0] promised a completion of this length&quot;);
+        }
+        result
+    });
+
+    let s_out = String::from_utf8(result).unwrap_or_default();
+    let mut out = Out::new();
+    out.insert(&quot;length&quot;.into(), Value::from(s_out.len() as i64));
+    out.insert(&quot;lcs&quot;.into(), Value::String(s_out));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-lcs-python" aria-labelledby="tab-lcs-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/dp.py</code> &middot; lcs, _lcs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/dp.py#L86">GitHub 원본</a></p><pre><code>def lcs(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    s = as_str(d.get(&quot;s&quot;), &quot;input.s must be a string&quot;)
+    t = as_str(d.get(&quot;t&quot;), &quot;input.t must be a string&quot;)
+    length, seq = _lcs(s, t)
+    return {&quot;length&quot;: length, &quot;lcs&quot;: seq}
+
+def _lcs(s: str, t: str) -&gt; tuple[int, str]:
+    n, m = len(s), len(t)
+    # dp[i][j] = LCS length of s[i:], t[j:]; filled bottom-up (row-major flat array).
+    stride = m + 1
+    dp = array(&quot;H&quot;, bytes(2 * (n + 1) * stride))
+    for i in range(n - 1, -1, -1):
+        row = i * stride
+        next_row = (i + 1) * stride
+        si = s[i]
+        for j in range(m - 1, -1, -1):
+            if si == t[j]:
+                dp[row + j] = dp[next_row + j + 1] + 1
+            else:
+                a = dp[next_row + j]
+                b = dp[row + j + 1]
+                dp[row + j] = a if a &gt; b else b
+
+    def at(i: int, j: int) -&gt; int:
+        return int(dp[i * stride + j]) if i &lt;= n and j &lt;= m else 0
+
+    # smallest position &gt;= start in `positions[c]`, or None.
+    positions_s: dict[str, list[int]] = {}
+    for i, ch in enumerate(s):
+        positions_s.setdefault(ch, []).append(i)
+    positions_t: dict[str, list[int]] = {}
+    for j, ch in enumerate(t):
+        positions_t.setdefault(ch, []).append(j)
+    alphabet = sorted(set(s) &amp; set(t))
+
+    i = j = 0
+    out: list[str] = []
+    total = at(0, 0)
+    while at(i, j) &gt; 0:
+        r = at(i, j)
+        for c in alphabet:
+            lst_s = positions_s[c]
+            idx = bisect_left(lst_s, i)
+            if idx == len(lst_s):
+                continue
+            i2 = lst_s[idx]
+            if at(i2, j) != r:
+                continue
+            lst_t = positions_t[c]
+            jdx = bisect_left(lst_t, j)
+            if jdx == len(lst_t):
+                continue
+            j2 = lst_t[jdx]
+            if at(i2, j2) != r:
+                continue
+            out.append(c)
+            i, j = i2 + 1, j2 + 1
+            break
+    return total, &quot;&quot;.join(out)</code></pre></div><div role="tabpanel" id="panel-lcs-java" aria-labelledby="tab-lcs-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Dp.java</code> &middot; prepareLcs, computeLcs &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Dp.java#L157">GitHub 원본</a></p><pre><code>    static Prepared prepareLcs(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        String s = Json.asString(Json.get(in, &quot;s&quot;));
+        String t = Json.asString(Json.get(in, &quot;t&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeLcs(s, t);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Object[] res = (Object[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;length&quot;, ((Integer) res[0]).longValue());
+            out.put(&quot;lcs&quot;, res[1]);
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static Object[] computeLcs(String s, String t) {
+        int n = s.length();
+        int m = t.length();
+        int[][] dp = new int[n + 1][m + 1];
+        for (int i = n - 1; i &gt;= 0; i--) {
+            for (int j = m - 1; j &gt;= 0; j--) {
+                dp[i][j] = (s.charAt(i) == t.charAt(j))
+                        ? dp[i + 1][j + 1] + 1
+                        : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+        }
+        int length = dp[0][0];
+        int[][] nextS = buildNextOcc(s, n);
+        int[][] nextT = buildNextOcc(t, m);
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        int j = 0;
+        int remaining = length;
+        while (remaining &gt; 0) {
+            for (int c = 0; c &lt; ALPHABET; c++) {
+                int ip = nextS[i][c];
+                if (ip == n) {
+                    continue;
+                }
+                int jp = nextT[j][c];
+                if (jp == m) {
+                    continue;
+                }
+                if (dp[ip + 1][jp + 1] == remaining - 1) {
+                    sb.append((char) c);
+                    i = ip + 1;
+                    j = jp + 1;
+                    remaining--;
+                    break;
+                }
+            }
+        }
+        return new Object[]{length, sb.toString()};
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>lcs/edge-prefix</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;s&quot;: &quot;abc&quot;,
+ &quot;t&quot;: &quot;abcdef&quot;
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;lcs&quot;: &quot;abc&quot;,
+ &quot;length&quot;: 3
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"s": "...", "t": "..."}</code></li><li>output: <code>{"length": int, "lcs": "..."}</code> — 여러 해 중 <strong>사전순 최소</strong> 문자열</li><li>잰다: DP + 역추적</li></ul></div></section>
+<section class="section"><h2>여기서 실제로 깨진 것</h2><div class="prose"><p>여섯 구현이 이 알고리즘에서 실제로 갈렸던 기록입니다.</p><ul><li><a href="what-broke.html#lcs-타이브레이크를-전이-우선순위로-c">lcs 타이브레이크를 전이 우선순위로 (C)</a></li></ul></div></section>
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

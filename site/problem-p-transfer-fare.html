@@ -19,7 +19,7 @@
 <header class="masthead">
   <div class="masthead-in">
     <a class="wordmark" href="index.html">algorithms-polyglot</a>
-    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html">알고리즘 26</a><a href="problems.html" aria-current="page">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
     <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
   </div>
 </header>
@@ -89,7 +89,597 @@ while pq not empty:
 <ul><li><strong>오래된 큐 항목 처리.</strong> 같은 상태가 여러 번 큐에 들어갈 수 있으므로, 꺼낸 값이 이미 확정된</li></ul>
 <p><code>dist</code>보다 크면 건너뛰는 지연 삭제(lazy deletion)를 빼먹으면 정답 자체는 맞을 수 있어도 불필요한 재계산이 쌓여 큰 입력에서 시간 제한에 걸릴 수 있다.</p>
 <h3 id="이-문제에서-가져갈-것">이 문제에서 가져갈 것</h3>
-<p>이 문제는 "구현이 얼마나 자주 깨지는가"가 아니라 "왜 안 깨졌는가"를 통해 배울 것이 있는 경우다. 최단경로 알고리즘이 요구하는 것은 딱 하나, 상태에 도착한 비용만 알면 그 상태에서 남은 미래를 완전히 예측할 수 있어야 한다는 조건이다. 실제 문제의 비용이 경로 의존적으로 보일 때, 알고리즘을 바꾸는 대신 <strong>그 의존성을 상태 안으로 끌어들여 조건을 다시 만족시키는</strong> 패턴은 이 문제를 넘어 훨씬 넓게 쓰인다. 남은 이동 수단이나 남은 연료, 지나온 경유지 수처럼 "미래 비용을 바꾸는 과거의 흔적"이 있는 최단경로 문제라면 거의 예외 없이 같은 처방이 통한다. 정점을 무엇으로 정의할지 다시 생각하는 것이, 새로운 알고리즘을 찾는 것보다 먼저다.</p></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 상태 확장 최단경로 (state-space Dijkstra). 정점 하나로는 미래 비용을 결정할 수 없을 때, 그 결정에 필요한 추가 정보를 정점 정의 안으로 끌어들여 다익스트라의 전제를 되살리는 고전적인 처방이다. 남은 연료, 남은 환승 횟수, 지나온 경유지 수처럼 "과거의 흔적이 미래 비용을 바꾸는" 최단경로류 전체가 이 계열에 속한다.</p>
+<p>이 문제는 "구현이 얼마나 자주 깨지는가"가 아니라 "왜 안 깨졌는가"를 통해 배울 것이 있는 경우다. 최단경로 알고리즘이 요구하는 것은 딱 하나, 상태에 도착한 비용만 알면 그 상태에서 남은 미래를 완전히 예측할 수 있어야 한다는 조건이다. 실제 문제의 비용이 경로 의존적으로 보일 때, 알고리즘을 바꾸는 대신 <strong>그 의존성을 상태 안으로 끌어들여 조건을 다시 만족시키는</strong> 패턴은 이 문제를 넘어 훨씬 넓게 쓰인다. 남은 이동 수단이나 남은 연료, 지나온 경유지 수처럼 "미래 비용을 바꾸는 과거의 흔적"이 있는 최단경로 문제라면 거의 예외 없이 같은 처방이 통한다. 정점을 무엇으로 정의할지 다시 생각하는 것이, 새로운 알고리즘을 찾는 것보다 먼저다.</p></div></section><section class="section"><h2>정답 코드</h2><div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-p-transfer-fare-go" aria-controls="panel-p-transfer-fare-go" aria-selected="true">Go</button><button role="tab" id="tab-p-transfer-fare-c" aria-controls="panel-p-transfer-fare-c" aria-selected="false">C</button><button role="tab" id="tab-p-transfer-fare-cpp" aria-controls="panel-p-transfer-fare-cpp" aria-selected="false">C++</button><button role="tab" id="tab-p-transfer-fare-rust" aria-controls="panel-p-transfer-fare-rust" aria-selected="false">Rust</button><button role="tab" id="tab-p-transfer-fare-python" aria-controls="panel-p-transfer-fare-python" aria-selected="false">Python</button><button role="tab" id="tab-p-transfer-fare-java" aria-controls="panel-p-transfer-fare-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-p-transfer-fare-go" aria-labelledby="tab-p-transfer-fare-go" tabindex="0"><p class="meta codesrc"><code>impl/go/problem_transfer_fare.go</code> &middot; prepareTransferFare, transferFareSolve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/problem_transfer_fare.go#L41">GitHub 원본</a></p><pre><code>func prepareTransferFare(raw json.RawMessage) (preparedRun, error) {
+	if err := requireFields(raw, &quot;n&quot;, &quot;edges&quot;, &quot;transfer&quot;, &quot;source&quot;, &quot;target&quot;); err != nil {
+		return nil, err
+	}
+	var in transferFareInput
+	if err := json.Unmarshal(raw, &amp;in); err != nil {
+		return nil, fmt.Errorf(&quot;expected {\&quot;n\&quot;:int,\&quot;edges\&quot;:[[u,v,line,cost],...],\&quot;transfer\&quot;:int,\&quot;source\&quot;:int,\&quot;target\&quot;:int}: %w&quot;, err)
+	}
+	if in.N &lt; 0 {
+		return nil, fmt.Errorf(&quot;n must be &gt;= 0, got %d&quot;, in.N)
+	}
+	if in.Source &lt; 0 || in.Source &gt;= in.N {
+		return nil, fmt.Errorf(&quot;source %d out of range [0,%d)&quot;, in.Source, in.N)
+	}
+	if in.Target &lt; 0 || in.Target &gt;= in.N {
+		return nil, fmt.Errorf(&quot;target %d out of range [0,%d)&quot;, in.Target, in.N)
+	}
+	edges := make([]transferFareEdge, len(in.Edges))
+	for i, e := range in.Edges {
+		if len(e) != 4 {
+			return nil, fmt.Errorf(&quot;edge %d: expected [u,v,line,cost], got %v&quot;, i, e)
+		}
+		u, v := e[0], e[1]
+		if u &lt; 0 || u &gt;= int64(in.N) || v &lt; 0 || v &gt;= int64(in.N) {
+			return nil, fmt.Errorf(&quot;edge %d: vertex out of range [0,%d)&quot;, i, in.N)
+		}
+		edges[i] = transferFareEdge{u: int(u), v: int(v), line: e[2], cost: e[3]}
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		cost := transferFareSolve(in.N, edges, in.Transfer, in.Source, in.Target)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;cost&quot;: cost}
+	}, nil
+}
+
+func transferFareSolve(n int, edges []transferFareEdge, transfer int64, source, target int) int64 {
+	if source == target {
+		return 0
+	}
+	adj := make([][]transferFareArc, n)
+	for _, e := range edges {
+		adj[e.u] = append(adj[e.u], transferFareArc{to: e.v, line: e.line, cost: e.cost})
+		adj[e.v] = append(adj[e.v], transferFareArc{to: e.u, line: e.line, cost: e.cost})
+	}
+
+	dist := make(map[tfState]int64)
+	start := tfState{v: source, has: false}
+	dist[start] = 0
+	h := &amp;tfHeap{{dist: 0, state: start}}
+
+	for h.Len() &gt; 0 {
+		it := heap.Pop(h).(tfPQItem)
+		if d, ok := dist[it.state]; !ok || it.dist &gt; d {
+			continue // stale heap entry, a cheaper path already settled this state
+		}
+		if it.state.v == target {
+			// All edge/transfer costs are non-negative, so the first time
+			// ANY state at the target vertex is popped, it is the minimum
+			// over every (target, line) state -- Dijkstra&#x27;s usual
+			// optimality argument, just applied to the expanded state.
+			return it.dist
+		}
+		for _, arc := range adj[it.state.v] {
+			add := arc.cost
+			if it.state.has &amp;&amp; arc.line != it.state.line {
+				add += transfer
+			}
+			nd := it.dist + add
+			ns := tfState{v: arc.to, line: arc.line, has: true}
+			if cur, ok := dist[ns]; !ok || nd &lt; cur {
+				dist[ns] = nd
+				heap.Push(h, tfPQItem{dist: nd, state: ns})
+			}
+		}
+	}
+	return -1
+}</code></pre></div><div role="tabpanel" id="panel-p-transfer-fare-c" aria-labelledby="tab-p-transfer-fare-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/reauthored.c</code> &middot; fare_parse, fare_free_input, fare_heap_push, fare_heap_pop, fare_run, fare_emit, fare_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/reauthored.c#L715">GitHub 원본</a></p><pre><code>static void *fare_parse(const JsonValue *input) {
+    const JsonValue *n_v = json_obj_get(input, &quot;n&quot;);
+    const JsonValue *edges_v = json_obj_get(input, &quot;edges&quot;);
+    const JsonValue *transfer_v = json_obj_get(input, &quot;transfer&quot;);
+    const JsonValue *source_v = json_obj_get(input, &quot;source&quot;);
+    const JsonValue *target_v = json_obj_get(input, &quot;target&quot;);
+    if (!json_is_int(n_v) || !json_is_array(edges_v) || !json_is_int(transfer_v) || !json_is_int(source_v) || !json_is_int(target_v)) {
+        set_err(&quot;input.n, input.edges, input.transfer, input.source, input.target required&quot;);
+        return NULL;
+    }
+    int64_t n = json_int(n_v);
+    if (n &lt; 1) { set_err(&quot;input.n must be &gt;= 1&quot;); return NULL; }
+    int64_t transfer = json_int(transfer_v);
+    int64_t source = json_int(source_v);
+    int64_t target = json_int(target_v);
+    if (transfer &lt; 0) { set_err(&quot;input.transfer must be &gt;= 0&quot;); return NULL; }
+    if (source &lt; 0 || source &gt;= n || target &lt; 0 || target &gt;= n) { set_err(&quot;input.source/target out of range&quot;); return NULL; }
+
+    size_t m = json_arr_len(edges_v);
+    int64_t *eu = m &gt; 0 ? xmalloc(m * sizeof(int64_t)) : NULL;
+    int64_t *ev = m &gt; 0 ? xmalloc(m * sizeof(int64_t)) : NULL;
+    int64_t *eline = m &gt; 0 ? xmalloc(m * sizeof(int64_t)) : NULL;
+    int64_t *ecost = m &gt; 0 ? xmalloc(m * sizeof(int64_t)) : NULL;
+    for (size_t i = 0; i &lt; m; i++) {
+        const JsonValue *e = json_arr_get(edges_v, i);
+        if (!json_is_array(e) || json_arr_len(e) != 4) { set_err(&quot;input.edges[%zu] must be [u,v,line,cost]&quot;, i); free(eu); free(ev); free(eline); free(ecost); return NULL; }
+        int64_t u = json_int(json_arr_get(e, 0));
+        int64_t v = json_int(json_arr_get(e, 1));
+        int64_t line = json_int(json_arr_get(e, 2));
+        int64_t cost = json_int(json_arr_get(e, 3));
+        if (u &lt; 0 || u &gt;= n || v &lt; 0 || v &gt;= n) { set_err(&quot;input.edges[%zu] endpoint out of range&quot;, i); free(eu); free(ev); free(eline); free(ecost); return NULL; }
+        if (cost &lt; 0) { set_err(&quot;input.edges[%zu].cost must be &gt;= 0&quot;, i); free(eu); free(ev); free(eline); free(ecost); return NULL; }
+        eu[i] = u; ev[i] = v; eline[i] = line; ecost[i] = cost;
+    }
+
+    FareInput *in = xmalloc(sizeof(FareInput));
+    in-&gt;n = n; in-&gt;eu = eu; in-&gt;ev = ev; in-&gt;eline = eline; in-&gt;ecost = ecost; in-&gt;m = m;
+    in-&gt;transfer = transfer; in-&gt;source = source; in-&gt;target = target;
+    return in;
+}
+
+static void fare_free_input(void *p) {
+    FareInput *in = p;
+    free(in-&gt;eu); free(in-&gt;ev); free(in-&gt;eline); free(in-&gt;ecost);
+    free(in);
+}
+
+static void fare_heap_push(FareHeapItem *h, int64_t *size, FareHeapItem item) {
+    int64_t i = (*size)++;
+    h[i] = item;
+    while (i &gt; 0) {
+        int64_t parent = (i - 1) / 2;
+        if (h[parent].dist &lt;= h[i].dist) break;
+        FareHeapItem t = h[parent]; h[parent] = h[i]; h[i] = t;
+        i = parent;
+    }
+}
+
+static FareHeapItem fare_heap_pop(FareHeapItem *h, int64_t *size) {
+    FareHeapItem top = h[0];
+    h[0] = h[--(*size)];
+    int64_t i = 0;
+    for (;;) {
+        int64_t l = 2 * i + 1, r = 2 * i + 2, smallest = i;
+        if (l &lt; *size &amp;&amp; h[l].dist &lt; h[smallest].dist) smallest = l;
+        if (r &lt; *size &amp;&amp; h[r].dist &lt; h[smallest].dist) smallest = r;
+        if (smallest == i) break;
+        FareHeapItem t = h[i]; h[i] = h[smallest]; h[smallest] = t;
+        i = smallest;
+    }
+    return top;
+}
+
+static int64_t fare_run(const void *vin, void **out) {
+    const FareInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = in-&gt;n;
+    int64_t m = (int64_t)in-&gt;m;
+
+    /* Compact raw line ids -&gt; [0,L). */
+    int64_t *lines_sorted = m &gt; 0 ? xmalloc((size_t)m * sizeof(int64_t)) : NULL;
+    for (int64_t i = 0; i &lt; m; i++) lines_sorted[i] = in-&gt;eline[i];
+    if (m &gt; 0) qsort(lines_sorted, (size_t)m, sizeof(int64_t), cmp_i64_asc);
+    int64_t nl = 0;
+    for (int64_t i = 0; i &lt; m; i++) if (i == 0 || lines_sorted[i] != lines_sorted[nl - 1]) lines_sorted[nl++] = lines_sorted[i];
+    int64_t *lineIdx = m &gt; 0 ? xmalloc((size_t)m * sizeof(int64_t)) : NULL;
+    for (int64_t i = 0; i &lt; m; i++) {
+        int64_t lo = 0, hi = nl - 1, found = -1, tgt = in-&gt;eline[i];
+        while (lo &lt;= hi) { int64_t mid = lo + (hi - lo) / 2; if (lines_sorted[mid] == tgt) { found = mid; break; } else if (lines_sorted[mid] &lt; tgt) lo = mid + 1; else hi = mid - 1; }
+        lineIdx[i] = found;
+    }
+    free(lines_sorted);
+
+    /* Directed edges (undirected input -&gt; both directions). */
+    int64_t dm = 2 * m;
+    int64_t *du = dm &gt; 0 ? xmalloc((size_t)dm * sizeof(int64_t)) : NULL;
+    int64_t *dv = dm &gt; 0 ? xmalloc((size_t)dm * sizeof(int64_t)) : NULL;
+    int64_t *dl = dm &gt; 0 ? xmalloc((size_t)dm * sizeof(int64_t)) : NULL;
+    int64_t *dc = dm &gt; 0 ? xmalloc((size_t)dm * sizeof(int64_t)) : NULL;
+    for (int64_t i = 0; i &lt; m; i++) {
+        du[2 * i] = in-&gt;eu[i]; dv[2 * i] = in-&gt;ev[i]; dl[2 * i] = lineIdx[i]; dc[2 * i] = in-&gt;ecost[i];
+        du[2 * i + 1] = in-&gt;ev[i]; dv[2 * i + 1] = in-&gt;eu[i]; dl[2 * i + 1] = lineIdx[i]; dc[2 * i + 1] = in-&gt;ecost[i];
+    }
+    free(lineIdx);
+
+    /* CSR-style adjacency by source node u: head[u..u+1) into (dv,dl,dc)
+     * via a stable order array `order`, sorted by du. */
+    int64_t *head = xmalloc((size_t)(n + 1) * sizeof(int64_t));
+    for (int64_t i = 0; i &lt;= n; i++) head[i] = 0;
+    for (int64_t i = 0; i &lt; dm; i++) head[du[i] + 1]++;
+    for (int64_t i = 0; i &lt; n; i++) head[i + 1] += head[i];
+    int64_t *order = dm &gt; 0 ? xmalloc((size_t)dm * sizeof(int64_t)) : NULL;
+    int64_t *cursor = xmalloc((size_t)n * sizeof(int64_t));
+    memcpy(cursor, head, (size_t)n * sizeof(int64_t));
+    for (int64_t i = 0; i &lt; dm; i++) order[cursor[du[i]]++] = i;
+    free(cursor);
+
+    /* Distinct (v, lineIdx) arrival-state pairs, compacted. */
+    int64_t *pairs = dm &gt; 0 ? xmalloc((size_t)dm * 2 * sizeof(int64_t)) : NULL;
+    for (int64_t i = 0; i &lt; dm; i++) { pairs[2 * i] = dv[i]; pairs[2 * i + 1] = dl[i]; }
+    if (dm &gt; 0) qsort(pairs, (size_t)dm, 2 * sizeof(int64_t), cmp_i64_pair_asc);
+    int64_t ns = 0;
+    for (int64_t i = 0; i &lt; dm; i++) {
+        if (i == 0 || pairs[2 * i] != pairs[2 * (ns - 1)] || pairs[2 * i + 1] != pairs[2 * (ns - 1) + 1]) {
+            pairs[2 * ns] = pairs[2 * i]; pairs[2 * ns + 1] = pairs[2 * i + 1]; ns++;
+        }
+    }
+    /* state ns (one extra slot) = START state at `source`, line = -1. */
+    int64_t total_states = ns + 1;
+    int64_t START = ns;
+
+    int64_t *st_node = xmalloc((size_t)total_states * sizeof(int64_t));
+    int64_t *st_line = xmalloc((size_t)total_states * sizeof(int64_t));
+    for (int64_t i = 0; i &lt; ns; i++) { st_node[i] = pairs[2 * i]; st_line[i] = pairs[2 * i + 1]; }
+    st_node[START] = in-&gt;source;
+    st_line[START] = -1;
+
+    const int64_t FARE_INF = INT64_MAX / 4;
+    int64_t *dist = xmalloc((size_t)total_states * sizeof(int64_t));
+    for (int64_t i = 0; i &lt; total_states; i++) dist[i] = FARE_INF;
+    dist[START] = 0;
+
+    FareHeapItem *heap = xmalloc((size_t)(dm + 1) * sizeof(FareHeapItem));
+    int64_t heap_size = 0;
+    fare_heap_push(heap, &amp;heap_size, (FareHeapItem){0, START});
+
+    int64_t answer = -1;
+    while (heap_size &gt; 0) {
+        FareHeapItem top = fare_heap_pop(heap, &amp;heap_size);
+        if (top.dist &gt; dist[top.state]) continue;
+        int64_t u = st_node[top.state];
+        if (u == in-&gt;target) { answer = top.dist; break; }
+        bool is_start = (top.state == START);
+        for (int64_t idx = head[u]; idx &lt; head[u + 1]; idx++) {
+            int64_t e = order[idx];
+            int64_t v = dv[e], line = dl[e], cost = dc[e];
+            int64_t tcost = is_start ? 0 : (st_line[top.state] == line ? 0 : in-&gt;transfer);
+            int64_t nd = top.dist + cost + tcost;
+            /* binary search pairs for (v,line) -&gt; state id */
+            int64_t lo = 0, hi = ns - 1, found = -1;
+            while (lo &lt;= hi) {
+                int64_t mid = lo + (hi - lo) / 2;
+                int64_t mv = pairs[2 * mid], ml = pairs[2 * mid + 1];
+                if (mv == v &amp;&amp; ml == line) { found = mid; break; }
+                else if (mv &lt; v || (mv == v &amp;&amp; ml &lt; line)) lo = mid + 1;
+                else hi = mid - 1;
+            }
+            if (found &gt;= 0 &amp;&amp; nd &lt; dist[found]) {
+                dist[found] = nd;
+                fare_heap_push(heap, &amp;heap_size, (FareHeapItem){nd, found});
+            }
+        }
+    }
+
+    free(heap);
+    free(dist);
+    free(st_node);
+    free(st_line);
+    free(pairs);
+    free(order);
+    free(head);
+    free(du); free(dv); free(dl); free(dc);
+
+    int64_t t1 = now_ns();
+    FareResult *r = xmalloc(sizeof(FareResult));
+    r-&gt;cost = answer;
+    *out = r;
+    return t1 - t0;
+}
+
+static void fare_emit(JsonWriter *w, const void *vr) {
+    const FareResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;cost&quot;); jw_int(w, r-&gt;cost);
+    jw_obj_end(w);
+}
+
+static void fare_free_result(void *vr) { free(vr); }</code></pre></div><div role="tabpanel" id="panel-p-transfer-fare-cpp" aria-labelledby="tab-p-transfer-fare-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/problems4.cpp</code> &middot; parseTransferFareInput, transferFareBody, serializeTransferFareResult, run_transfer_fare &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/problems4.cpp#L37">GitHub 원본</a></p><pre><code>TransferFareInput parseTransferFareInput(const json::Value&amp; input) {
+    TransferFareInput in;
+    in.n = input.at(&quot;n&quot;).asInt();
+    if (in.n &lt; 2) throw json::SchemaError(&quot;transfer-fare requires n &gt;= 2&quot;);
+    for (const auto&amp; entry : input.at(&quot;edges&quot;).items()) {
+        const auto&amp; quad = entry.items();
+        if (quad.size() != 4) throw json::SchemaError(&quot;transfer-fare edge must be [u, v, line, cost]&quot;);
+        TransferFareEdge e;
+        e.u = quad[0].asInt();
+        e.v = quad[1].asInt();
+        e.line = quad[2].asInt();
+        e.cost = quad[3].asInt();
+        if (e.u &lt; 0 || e.u &gt;= in.n || e.v &lt; 0 || e.v &gt;= in.n) {
+            throw json::SchemaError(&quot;transfer-fare edge endpoint out of range&quot;);
+        }
+        in.edges.push_back(e);
+    }
+    in.transfer = input.at(&quot;transfer&quot;).asInt();
+    in.source = input.at(&quot;source&quot;).asInt();
+    in.target = input.at(&quot;target&quot;).asInt();
+    if (in.source &lt; 0 || in.source &gt;= in.n || in.target &lt; 0 || in.target &gt;= in.n) {
+        throw json::SchemaError(&quot;transfer-fare source/target out of range&quot;);
+    }
+    return in;
+}
+
+TransferFareResult transferFareBody(const TransferFareInput&amp; in) {
+    std::map&lt;std::pair&lt;Int, Int&gt;, int&gt; stateIndex;  // (vertex, line) -&gt; compact id
+    const auto getState = [&amp;](Int vertex, Int line) -&gt; int {
+        const auto key = std::make_pair(vertex, line);
+        const auto it = stateIndex.find(key);
+        if (it != stateIndex.end()) return it-&gt;second;
+        const int id = static_cast&lt;int&gt;(stateIndex.size());
+        stateIndex.emplace(key, id);
+        return id;
+    };
+
+    struct Step {
+        int targetState;
+        Int line;
+        Int cost;
+    };
+    std::vector&lt;std::vector&lt;Step&gt;&gt; adjOut(static_cast&lt;std::size_t&gt;(in.n));
+
+    for (const auto&amp; e : in.edges) {
+        const int stateAtVViaLine = getState(e.v, e.line);
+        const int stateAtUViaLine = getState(e.u, e.line);
+        adjOut[static_cast&lt;std::size_t&gt;(e.u)].push_back({stateAtVViaLine, e.line, e.cost});
+        adjOut[static_cast&lt;std::size_t&gt;(e.v)].push_back({stateAtUViaLine, e.line, e.cost});
+    }
+
+    const int numRealStates = static_cast&lt;int&gt;(stateIndex.size());
+    const int sourceState = numRealStates;  // synthetic &quot;no line ridden yet&quot;
+    const int totalStates = numRealStates + 1;
+
+    std::vector&lt;Int&gt; stateVertex(static_cast&lt;std::size_t&gt;(totalStates), -1);
+    std::vector&lt;Int&gt; stateLine(static_cast&lt;std::size_t&gt;(totalStates), 0);
+    for (const auto&amp; [key, id] : stateIndex) {
+        stateVertex[static_cast&lt;std::size_t&gt;(id)] = key.first;
+        stateLine[static_cast&lt;std::size_t&gt;(id)] = key.second;
+    }
+    stateVertex[static_cast&lt;std::size_t&gt;(sourceState)] = in.source;
+
+    constexpr Int kInf = std::numeric_limits&lt;Int&gt;::max() / 4;
+    std::vector&lt;Int&gt; dist(static_cast&lt;std::size_t&gt;(totalStates), kInf);
+    dist[static_cast&lt;std::size_t&gt;(sourceState)] = 0;
+
+    using QueueEntry = std::pair&lt;Int, int&gt;;  // (dist, state)
+    std::priority_queue&lt;QueueEntry, std::vector&lt;QueueEntry&gt;, std::greater&lt;&gt;&gt; heap;
+    heap.emplace(0, sourceState);
+
+    while (!heap.empty()) {
+        const auto [d, s] = heap.top();
+        heap.pop();
+        if (d &gt; dist[static_cast&lt;std::size_t&gt;(s)]) continue;
+        const Int vertex = stateVertex[static_cast&lt;std::size_t&gt;(s)];
+        for (const Step&amp; step : adjOut[static_cast&lt;std::size_t&gt;(vertex)]) {
+            const bool isFirstRide = (s == sourceState);
+            const Int transferFee =
+                (!isFirstRide &amp;&amp; stateLine[static_cast&lt;std::size_t&gt;(s)] != step.line) ? in.transfer : 0;
+            const Int nd = d + step.cost + transferFee;
+            if (nd &lt; dist[static_cast&lt;std::size_t&gt;(step.targetState)]) {
+                dist[static_cast&lt;std::size_t&gt;(step.targetState)] = nd;
+                heap.emplace(nd, step.targetState);
+            }
+        }
+    }
+
+    TransferFareResult r;
+    Int best = kInf;
+    for (int s = 0; s &lt; totalStates; ++s) {
+        if (stateVertex[static_cast&lt;std::size_t&gt;(s)] == in.target) {
+            best = std::min(best, dist[static_cast&lt;std::size_t&gt;(s)]);
+        }
+    }
+    r.cost = (best &gt;= kInf) ? -1 : best;
+    return r;
+}
+
+json::Value serializeTransferFareResult(const TransferFareResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;cost&quot;, json::Value::integer(r.cost));
+    return out;
+}
+
+json::Value run_transfer_fare(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;TransferFareInput, TransferFareResult&gt;(
+        input, repeat, warmup, ns, parseTransferFareInput, transferFareBody, serializeTransferFareResult);
+}</code></pre></div><div role="tabpanel" id="panel-p-transfer-fare-rust" aria-labelledby="tab-p-transfer-fare-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/transfer_fare.rs</code> &middot; transfer_fare &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/transfer_fare.rs#L37">GitHub 원본</a></p><pre><code>pub fn transfer_fare(input: &amp;Value, warmup: usize, repeat: usize) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let n = as_usize(get(input, &quot;n&quot;)?)?;
+    let edges = parse_edges(get(input, &quot;edges&quot;)?)?;
+    let transfer = as_i64(get(input, &quot;transfer&quot;)?)?;
+    let source = as_usize(get(input, &quot;source&quot;)?)?;
+    let target = as_usize(get(input, &quot;target&quot;)?)?;
+
+    let (cost, ns) = time_repeats(warmup, repeat, || {
+        let mut adj: Vec&lt;Vec&lt;(usize, i64, i64)&gt;&gt; = vec![Vec::new(); n];
+        for e in &amp;edges {
+            adj[e.u].push((e.v, e.line, e.cost));
+            adj[e.v].push((e.u, e.line, e.cost));
+        }
+
+        if source == target {
+            return 0i64;
+        }
+
+        let mut dist: HashMap&lt;(usize, Option&lt;i64&gt;), i64&gt; = HashMap::new();
+        let mut heap: BinaryHeap&lt;Reverse&lt;(i64, usize, Option&lt;i64&gt;)&gt;&gt; = BinaryHeap::new();
+        dist.insert((source, None), 0);
+        heap.push(Reverse((0, source, None)));
+
+        let mut answer: i64 = -1;
+        while let Some(Reverse((d, u, last_line))) = heap.pop() {
+            if u == target {
+                answer = d;
+                break;
+            }
+            if let Some(&amp;best) = dist.get(&amp;(u, last_line)) {
+                if d &gt; best {
+                    continue;
+                }
+            }
+            for &amp;(v, line, cost) in &amp;adj[u] {
+                let transfer_fee = match last_line {
+                    None =&gt; 0,
+                    Some(l) if l == line =&gt; 0,
+                    Some(_) =&gt; transfer,
+                };
+                let nd = d + cost + transfer_fee;
+                let key = (v, Some(line));
+                let better = match dist.get(&amp;key) {
+                    Some(&amp;old) =&gt; nd &lt; old,
+                    None =&gt; true,
+                };
+                if better {
+                    dist.insert(key, nd);
+                    heap.push(Reverse((nd, v, Some(line))));
+                }
+            }
+        }
+
+        answer
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;cost&quot;.into(), Value::from(cost));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-p-transfer-fare-python" aria-labelledby="tab-p-transfer-fare-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/problems.py</code> &middot; p_transfer_fare, _transfer_fare &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/problems.py#L133">GitHub 원본</a></p><pre><code>def p_transfer_fare(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    n = as_int(d.get(&quot;n&quot;), &quot;input.n must be an int&quot;)
+    require(n &gt;= 2, &quot;input.n must be &gt;= 2&quot;)
+    raw_edges = as_list(d.get(&quot;edges&quot;), &quot;input.edges must be a list&quot;)
+    edges: list[tuple[int, int, int, int]] = []
+    for item in raw_edges:
+        e = as_list(item, &quot;each edge must be [u, v, line, cost]&quot;)
+        require(len(e) == 4, &quot;each edge must have exactly 4 elements&quot;)
+        u = as_int(e[0], &quot;edge.u must be an int&quot;)
+        v = as_int(e[1], &quot;edge.v must be an int&quot;)
+        line = as_int(e[2], &quot;edge.line must be an int&quot;)
+        cost = as_int(e[3], &quot;edge.cost must be an int&quot;)
+        require(0 &lt;= u &lt; n and 0 &lt;= v &lt; n, &quot;edge endpoint out of range&quot;)
+        require(cost &gt;= 0, &quot;edge.cost must be &gt;= 0&quot;)
+        edges.append((u, v, line, cost))
+    transfer = as_int(d.get(&quot;transfer&quot;), &quot;input.transfer must be an int&quot;)
+    require(transfer &gt;= 0, &quot;input.transfer must be &gt;= 0&quot;)
+    source = as_int(d.get(&quot;source&quot;), &quot;input.source must be an int&quot;)
+    target = as_int(d.get(&quot;target&quot;), &quot;input.target must be an int&quot;)
+    require(0 &lt;= source &lt; n and 0 &lt;= target &lt; n, &quot;source/target out of range&quot;)
+    return {&quot;cost&quot;: _transfer_fare(n, edges, transfer, source, target)}
+
+def _transfer_fare(n: int, edges: list[tuple[int, int, int, int]], transfer: int,
+                    source: int, target: int) -&gt; int:
+    # adjacency keyed by vertex; each entry is (neighbor, line, cost). Undirected,
+    # so both directions of every edge are added.
+    adj: list[list[tuple[int, int, int]]] = [[] for _ in range(n)]
+    for u, v, line, cost in edges:
+        adj[u].append((v, line, cost))
+        adj[v].append((u, line, cost))
+
+    # State = (vertex, last line ridden). `None` is the &quot;no line yet&quot; sentinel —
+    # it is a Python object distinct from every int line id by construction, so
+    # unlike an in-band sentinel value it can never collide with a real line
+    # (problem.md&#x27;s named trap).
+    best: dict[tuple[int, int | None], int] = {(source, None): 0}
+    heap: list[tuple[int, int, int | None]] = [(0, source, None)]
+    while heap:
+        popped: tuple[int, int, int | None] = heapq.heappop(heap)
+        dist, u, cur_line = popped
+        if best.get((u, cur_line)) != dist:
+            continue  # stale heap entry, a cheaper one was already finalized
+        if u == target:
+            # Dijkstra pops states in non-decreasing distance order, so the first
+            # popped state at `target` — regardless of which line it arrived on —
+            # is the minimum over ALL of target&#x27;s states.
+            return dist
+        for v, edge_line, cost in adj[u]:
+            extra = 0 if (cur_line is None or edge_line == cur_line) else transfer
+            nd = dist + cost + extra
+            key = (v, edge_line)
+            if nd &lt; best.get(key, nd + 1):
+                best[key] = nd
+                heapq.heappush(heap, (nd, v, edge_line))
+    return -1
+
+
+# ---------------------------------------------------------------------------
+# p-typeset-lines — partition DP, last line free
+# ---------------------------------------------------------------------------</code></pre></div><div role="tabpanel" id="panel-p-transfer-fare-java" aria-labelledby="tab-p-transfer-fare-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Reauthored.java</code> &middot; prepareTransferFare, computeTransferFare &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Reauthored.java#L476">GitHub 원본</a></p><pre><code>    static Prepared prepareTransferFare(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        int n = Json.asInt(Json.get(in, &quot;n&quot;));
+        List&lt;Object&gt; edgesJson = Json.asArray(Json.get(in, &quot;edges&quot;));
+        int m = edgesJson.size();
+        int[] eu = new int[m];
+        int[] ev = new int[m];
+        long[] eline = new long[m];
+        long[] ecost = new long[m];
+        for (int i = 0; i &lt; m; i++) {
+            List&lt;Object&gt; e = Json.asArray(edgesJson.get(i));
+            eu[i] = Json.asInt(e.get(0));
+            ev[i] = Json.asInt(e.get(1));
+            eline[i] = Json.asLong(e.get(2));
+            ecost[i] = Json.asLong(e.get(3));
+        }
+        long transfer = Json.asLong(Json.get(in, &quot;transfer&quot;));
+        int source = Json.asInt(Json.get(in, &quot;source&quot;));
+        int target = Json.asInt(Json.get(in, &quot;target&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeTransferFare(n, eu, ev, eline, ecost, transfer, source, target);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;cost&quot;, (Long) r);
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static long computeTransferFare(int n, int[] eu, int[] ev, long[] eline, long[] ecost,
+            long transfer, int source, int target) {
+        int m = eu.length;
+        Map&lt;Long, Integer&gt; lineCode = new HashMap&lt;&gt;();
+        int[] code = new int[m];
+        for (int i = 0; i &lt; m; i++) {
+            code[i] = lineCode.computeIfAbsent(eline[i], k -&gt; lineCode.size());
+        }
+        int numLines = lineCode.size();
+        int startCode = numLines;
+        long codeSpan = numLines + 1L;
+
+        List&lt;List&lt;int[]&gt;&gt; adj = new ArrayList&lt;&gt;(n);
+        for (int i = 0; i &lt; n; i++) {
+            adj.add(new ArrayList&lt;&gt;());
+        }
+        for (int i = 0; i &lt; m; i++) {
+            int c = code[i];
+            int cost = (int) ecost[i];
+            adj.get(eu[i]).add(new int[]{ev[i], c, cost});
+            adj.get(ev[i]).add(new int[]{eu[i], c, cost});
+        }
+
+        if (source == target) {
+            return 0L;
+        }
+
+        Map&lt;Long, Long&gt; dist = new HashMap&lt;&gt;();
+        PriorityQueue&lt;long[]&gt; pq = new PriorityQueue&lt;&gt;((a, b) -&gt; Long.compare(a[0], b[0]));
+        long startKey = (long) source * codeSpan + startCode;
+        dist.put(startKey, 0L);
+        pq.add(new long[]{0L, source, startCode});
+
+        while (!pq.isEmpty()) {
+            long[] cur = pq.poll();
+            long d = cur[0];
+            int node = (int) cur[1];
+            int curCode = (int) cur[2];
+            long key = (long) node * codeSpan + curCode;
+            Long best = dist.get(key);
+            if (best == null || d &gt; best) {
+                continue;
+            }
+            if (node == target) {
+                return d;
+            }
+            for (int[] e : adj.get(node)) {
+                int neighbor = e[0];
+                int edgeCode = e[1];
+                long cost = e[2];
+                long transferCost = (curCode == startCode || curCode == edgeCode) ? 0L : transfer;
+                long nd = d + cost + transferCost;
+                long nkey = (long) neighbor * codeSpan + edgeCode;
+                Long known = dist.get(nkey);
+                if (known == null || nd &lt; known) {
+                    dist.put(nkey, nd);
+                    pq.add(new long[]{nd, neighbor, edgeCode});
+                }
+            }
+        }
+        return -1L;
+    }</code></pre></div></div></section><section class="section"><h2>기법 계보</h2><div class="prose wide"><p><strong>기법 계열</strong>: 상태 확장 최단경로 (state-space Dijkstra). 정점 하나로는 미래 비용을 결정할 수 없을 때, 그 결정에 필요한 추가 정보를 정점 정의 안으로 끌어들여 다익스트라의 전제를 되살리는 고전적인 처방이다. 남은 연료, 남은 환승 횟수, 지나온 경유지 수처럼 "과거의 흔적이 미래 비용을 바꾸는" 최단경로류 전체가 이 계열에 속한다.</p>
 <p>이 재출제가 단순 각색이 아니라 정당한 이유는 세 가지다.</p>
 <p><strong>(a) 새로운 배경.</strong> 지하철 환승망이라는 설정 자체는 원 기법이 흔히 쓰이는 배경 중 하나일 뿐이고, 이 저장소의 다른 어떤 문제와도 소재가 겹치지 않는다.</p>
 <p><strong>(b) 추가된 제약이 풀이의 모양을 바꾼다.</strong> "직전 노선과 다르면 환승비를 추가로 낸다"는 조건은 단순히 이야기를 덧입힌 것이 아니라, 비용 함수를 경로 의존적으로 만들어 정점을 <code>(역, 노선)</code>으로 확장하지 않으면 아예 풀리지 않게 만든다. 이 제약이 없으면 평범한 최단경로 문제고, 있으면 상태 확장이 필수가 된다. 즉 이야기가 아니라 <strong>풀이의 구조 자체</strong>를 바꾼다.</p>

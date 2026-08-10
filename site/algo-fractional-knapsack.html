@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>분할 가능 배낭 문제 — algorithms-polyglot</title>
+<meta name="description" content="분할 가능 배낭 문제(fractional-knapsack) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:title" content="분할 가능 배낭 문제 — algorithms-polyglot">
+<meta property="og:description" content="분할 가능 배낭 문제(fractional-knapsack) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+// Applied before first paint so a dark-mode reader never sees a white flash.
+(function(){try{var t=localStorage.getItem('apg-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="wordmark" href="index.html">algorithms-polyglot</a>
+    <nav aria-label="주요 메뉴"><a href="index.html">개요</a><a href="algorithms.html" aria-current="page">알고리즘 26</a><a href="problems.html">문제 8</a><a href="book.html">이북</a><a href="bench.html">벤치마크</a><a href="what-broke.html">무엇이 깨졌나</a><a href="spec.html">계약</a></nav>
+    <button class="themetoggle" type="button" data-theme-toggle aria-label="밝기 전환">◐</button>
+  </div>
+</header>
+<main id="main">
+
+<div class="hero">
+  <p class="eyebrow">Greedy &middot; <code>fractional-knapsack</code></p>
+  <h1>분할 가능 배낭 문제</h1>
+  <p class="lede"><code>O(n log n)</code> <span class="tag low">LOW</span>
+   &middot; 분할 가능한 아이템을 다루는 LeetCode 문제가 사실상 없음(배열 기반 문제 특성상 &quot;쪼갤 수 있는 아이템&quot;이 자연스럽지 않음). Exchange argument 증명 교육용으로는 GeeksforGeeks 등에서 &quot;널리 다뤄진다&quot;는 언급이 있으나, 이는 코스/교과서 인용이지 실제 면접 출제 근거는 아님 — 일화적 근거만 있고 뒷받침 자료가 약함.</p>
+</div>
+<section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
+<p>정해진 무게 한도를 가진 배낭에 여러 물건을 담아 가치의 총합을 최대화하는 문제이되, 0/1 배낭 문제와 달리 물건을 통째로 담거나 포기하는 것이 아니라 원하는 비율만큼 잘라서 담을 수 있다는 조건이 붙습니다. 금가루, 곡물, 액체처럼 실제로 나눌 수 있는 자원을 다룰 때의 배분 문제를 모델링하며, 그리디 전략만으로 정확한 최적해를 구할 수 있는 몇 안 되는 배낭 문제 변형입니다.</p>
+<h3 id="어떻게-동작하나">어떻게 동작하나</h3>
+<p>각 물건마다 단위 무게당 가치, 즉 가치를 무게로 나눈 비율을 계산한 뒤, 이 비율이 높은 물건부터 내림차순으로 정렬합니다. 그 다음 배낭의 남은 용량이 허락하는 한 비율이 높은 물건을 통째로 담고, 남은 용량이 물건 하나를 온전히 담기에 부족해지는 순간이 오면 그 물건을 남은 용량만큼만 잘라서 담고 종료합니다. 이렇게 하면 항상 남은 용량을 완전히 소진하면서 가치 총합을 최대로 만들 수 있습니다.</p>
+<p>왜 이 전략이 항상 최적인지는 비교적 직관적인 교환 논증으로 설명됩니다. 만약 최적해가 단위 가치가 더 낮은 물건을 더 많이 담고 단위 가치가 더 높은 물건을 덜 담았다면, 낮은 물건 일부를 높은 물건으로 바꿔치기해도 무게 제약은 그대로 유지되면서 가치 총합은 늘거나 최소한 줄지 않습니다. 물건을 자유롭게 쪼갤 수 있다는 조건 덕분에 이 교환이 항상 가능하므로, 단위 가치 순으로 욕심껏 채우는 전략이 반례 없이 전역 최적해로 수렴합니다. 반면 0/1 배낭 문제에서는 물건을 쪼갤 수 없어 이런 교환이 항상 가능하지는 않기 때문에 그리디만으로는 최적해를 보장할 수 없고 동적 계획법이 필요해집니다.</p>
+<h3 id="왜-이-복잡도인가">왜 이 복잡도인가</h3>
+<p>물건이 n개일 때 단위 가치를 기준으로 정렬하는 데 O(n log n)이 걸리고, 정렬된 순서를 따라 배낭을 채우는 순회는 각 물건을 최대 한 번씩만 살펴보므로 O(n)입니다. 정렬 단계가 전체 복잡도를 지배하므로 총 시간복잡도는 O(n log n)이 됩니다. 만약 단위 가치가 이미 정렬되어 주어지는 특수한 상황이라면 채우는 과정만 O(n)에 끝낼 수도 있습니다.</p>
+<h3 id="구현에서-밟기-쉬운-함정">구현에서 밟기 쉬운 함정</h3>
+<ul><li>0/1 배낭 문제와 혼동해 물건을 쪼갤 수 없다고 가정하고 동적 계획법으로 접근하면 이 문제의 장점인 O(n log n) 해법을 놓치게 됩니다.</li><li>물건을 잘라 담을 때 남은 용량을 정확히 계산하지 않고 부동소수점 오차를 누적시키면, 특히 물건 수가 많을 때 최종 가치 총합이 미세하게 어긋날 수 있습니다.</li><li>무게가 0인 물건이 입력에 섞여 있으면 단위 가치 계산에서 0으로 나누는 상황이 발생하므로 사전에 예외 처리를 해야 합니다.</li><li>정렬 기준을 가치나 무게 단독으로 잘못 잡으면, 절대 가치는 높지만 무거운 물건이 먼저 담겨 전체 가치가 최적보다 낮아지는 흔한 실수로 이어집니다.</li></ul></div></section>
+<section class="section"><h2>여섯 벌의 구현</h2><div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. 여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div><div class="codetabs" data-codetabs><div role="tablist" aria-label="구현 언어"><button role="tab" id="tab-fractional-knapsack-go" aria-controls="panel-fractional-knapsack-go" aria-selected="true">Go</button><button role="tab" id="tab-fractional-knapsack-c" aria-controls="panel-fractional-knapsack-c" aria-selected="false">C</button><button role="tab" id="tab-fractional-knapsack-cpp" aria-controls="panel-fractional-knapsack-cpp" aria-selected="false">C++</button><button role="tab" id="tab-fractional-knapsack-rust" aria-controls="panel-fractional-knapsack-rust" aria-selected="false">Rust</button><button role="tab" id="tab-fractional-knapsack-python" aria-controls="panel-fractional-knapsack-python" aria-selected="false">Python</button><button role="tab" id="tab-fractional-knapsack-java" aria-controls="panel-fractional-knapsack-java" aria-selected="false">Java</button></div><div role="tabpanel" id="panel-fractional-knapsack-go" aria-labelledby="tab-fractional-knapsack-go" tabindex="0"><p class="meta codesrc"><code>impl/go/dp_tables.go</code> &middot; prepareKnapsack01, knapsack01Solve &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/go/dp_tables.go#L104">GitHub 원본</a></p><pre><code>func prepareKnapsack01(raw json.RawMessage) (preparedRun, error) {
+	w, v, capacity, err := parseWeightValue(raw)
+	if err != nil {
+		return nil, err
+	}
+	return func() (int64, any) {
+		start := time.Now()
+		value, chosen := knapsack01Solve(w, v, capacity)
+		ns := time.Since(start).Nanoseconds()
+		return ns, map[string]any{&quot;value&quot;: value, &quot;chosen&quot;: chosen}
+	}, nil
+}
+
+func knapsack01Solve(w, v []int64, capacity int64) (int64, []int) {
+	n := len(w)
+	cap0 := int(capacity)
+	dpSuffix := make([][]int64, n+1)
+	for i := range dpSuffix {
+		dpSuffix[i] = make([]int64, cap0+1)
+	}
+	for i := n - 1; i &gt;= 0; i-- {
+		wi := int(w[i])
+		for c := 0; c &lt;= cap0; c++ {
+			best := dpSuffix[i+1][c]
+			if wi &lt;= c {
+				if cand := v[i] + dpSuffix[i+1][c-wi]; cand &gt; best {
+					best = cand
+				}
+			}
+			dpSuffix[i][c] = best
+		}
+	}
+	totalValue := dpSuffix[0][cap0]
+
+	chosen := make([]int, 0)
+	remCap, remVal := cap0, totalValue
+	for i := 0; i &lt; n; i++ {
+		wi := int(w[i])
+		if wi &lt;= remCap &amp;&amp; v[i]+dpSuffix[i+1][remCap-wi] == remVal {
+			chosen = append(chosen, i)
+			remCap -= wi
+			remVal -= v[i]
+		}
+	}
+	return totalValue, chosen
+}</code></pre></div><div role="tabpanel" id="panel-fractional-knapsack-c" aria-labelledby="tab-fractional-knapsack-c" tabindex="0"><p class="meta codesrc"><code>impl/c/src/dp.c</code> &middot; knapsack_parse, knapsack_free_input, knapsack_run, knapsack_emit, knapsack_free_result &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/c/src/dp.c#L241">GitHub 원본</a></p><pre><code>static void *knapsack_parse(const JsonValue *input) {
+    const JsonValue *items_v = json_obj_get(input, &quot;items&quot;);
+    const JsonValue *cap_v = json_obj_get(input, &quot;capacity&quot;);
+    if (!json_is_array(items_v) || !json_is_int(cap_v)) { set_err(&quot;input.items (array) and input.capacity (int) required&quot;); return NULL; }
+    int64_t capacity = json_int(cap_v);
+    if (capacity &lt; 0) { set_err(&quot;input.capacity must be &gt;= 0&quot;); return NULL; }
+    size_t n = json_arr_len(items_v);
+    KnapsackInput *in = xmalloc(sizeof(KnapsackInput));
+    in-&gt;n = n;
+    in-&gt;capacity = capacity;
+    in-&gt;w = xmalloc(n * sizeof(int64_t));
+    in-&gt;v = xmalloc(n * sizeof(int64_t));
+    for (size_t i = 0; i &lt; n; i++) {
+        const JsonValue *e = json_arr_get(items_v, i);
+        if (!json_is_array(e) || json_arr_len(e) != 2) { set_err(&quot;input.items[%zu] must be [weight,value]&quot;, i); free(in-&gt;w); free(in-&gt;v); free(in); return NULL; }
+        in-&gt;w[i] = json_int(json_arr_get(e, 0));
+        in-&gt;v[i] = json_int(json_arr_get(e, 1));
+        if (in-&gt;w[i] &lt; 0) { set_err(&quot;input.items[%zu].weight must be &gt;= 0&quot;, i); free(in-&gt;w); free(in-&gt;v); free(in); return NULL; }
+    }
+    return in;
+}
+
+static void knapsack_free_input(void *p) { KnapsackInput *in = p; free(in-&gt;w); free(in-&gt;v); free(in); }
+
+static int64_t knapsack_run(const void *vin, void **out) {
+    const KnapsackInput *in = vin;
+    int64_t t0 = now_ns();
+    int64_t n = (int64_t)in-&gt;n;
+    int64_t cap = in-&gt;capacity;
+    size_t stride = (size_t)cap + 1;
+    int64_t *dp = xmalloc((size_t)(n + 1) * stride * sizeof(int64_t));
+#define DP(i, c) dp[(size_t)(i) * stride + (size_t)(c)]
+    for (int64_t c = 0; c &lt;= cap; c++) DP(n, c) = 0;
+    for (int64_t i = n - 1; i &gt;= 0; i--) {
+        for (int64_t c = 0; c &lt;= cap; c++) {
+            int64_t best = DP(i + 1, c);
+            if (in-&gt;w[i] &lt;= c) {
+                int64_t with_item = DP(i + 1, c - in-&gt;w[i]) + in-&gt;v[i];
+                if (with_item &gt; best) best = with_item;
+            }
+            DP(i, c) = best;
+        }
+    }
+    int64_t opt_value = DP(0, cap);
+
+    I64Vec chosen; i64v_init(&amp;chosen);
+    int64_t rem_cap = cap, rem_val = opt_value;
+    for (int64_t i = 0; i &lt; n &amp;&amp; rem_val &gt; 0; i++) {
+        if (in-&gt;w[i] &lt;= rem_cap &amp;&amp; DP(i + 1, rem_cap - in-&gt;w[i]) == rem_val - in-&gt;v[i]) {
+            i64v_push(&amp;chosen, i);
+            rem_cap -= in-&gt;w[i];
+            rem_val -= in-&gt;v[i];
+        }
+    }
+#undef DP
+    free(dp);
+
+    int64_t t1 = now_ns();
+    KnapsackResult *r = xmalloc(sizeof(KnapsackResult));
+    r-&gt;value = opt_value;
+    r-&gt;chosen = chosen.data;
+    r-&gt;chosen_len = chosen.len;
+    *out = r;
+    return t1 - t0;
+}
+
+static void knapsack_emit(JsonWriter *w, const void *vr) {
+    const KnapsackResult *r = vr;
+    jw_obj_begin(w);
+    jw_sep(w); jw_key(w, &quot;chosen&quot;);
+    jw_arr_begin(w);
+    for (size_t i = 0; i &lt; r-&gt;chosen_len; i++) { jw_sep(w); jw_int(w, r-&gt;chosen[i]); }
+    jw_arr_end(w);
+    jw_sep(w); jw_key(w, &quot;value&quot;); jw_int(w, r-&gt;value);
+    jw_obj_end(w);
+}
+
+static void knapsack_free_result(void *vr) { KnapsackResult *r = vr; free(r-&gt;chosen); free(r); }</code></pre></div><div role="tabpanel" id="panel-fractional-knapsack-cpp" aria-labelledby="tab-fractional-knapsack-cpp" tabindex="0"><p class="meta codesrc"><code>impl/cpp/dp.cpp</code> &middot; parseKnapsackInput, knapsackBody, serializeKnapsackResult, run_knapsack_01 &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/cpp/dp.cpp#L347">GitHub 원본</a></p><pre><code>KnapsackInput parseKnapsackInput(const json::Value&amp; input) {
+    KnapsackInput in;
+    for (const auto&amp; item : input.at(&quot;items&quot;).items()) {
+        const auto&amp; pair = item.items();
+        if (pair.size() != 2) throw json::SchemaError(&quot;knapsack item must be [weight, value]&quot;);
+        in.weight.push_back(pair[0].asInt());
+        in.value.push_back(pair[1].asInt());
+    }
+    in.capacity = input.at(&quot;capacity&quot;).asInt();
+    if (in.capacity &lt; 0) throw json::SchemaError(&quot;knapsack capacity must be non-negative&quot;);
+    return in;
+}
+
+KnapsackResult knapsackBody(const KnapsackInput&amp; in) {
+    const std::size_t n = in.weight.size();
+    const std::size_t w = static_cast&lt;std::size_t&gt;(in.capacity);
+    const std::size_t stride = w + 1;
+    std::vector&lt;Int&gt; dp((n + 1) * stride, 0);
+    const auto at = [&amp;](std::size_t i, std::size_t cap) -&gt; Int&amp; { return dp[i * stride + cap]; };
+
+    for (std::size_t i = n; i-- &gt; 0;) {
+        const Int itemWeight = in.weight[i];
+        const Int itemValue = in.value[i];
+        for (std::size_t cap = 0; cap &lt;= w; ++cap) {
+            Int best = at(i + 1, cap);
+            if (itemWeight &gt;= 0 &amp;&amp; static_cast&lt;Int&gt;(cap) &gt;= itemWeight) {
+                best = std::max(best, itemValue + at(i + 1, cap - static_cast&lt;std::size_t&gt;(itemWeight)));
+            }
+            at(i, cap) = best;
+        }
+    }
+
+    KnapsackResult r;
+    r.value = at(0, w);
+    std::size_t cap = w;
+    Int target = r.value;
+    for (std::size_t i = 0; i &lt; n; ++i) {
+        const Int itemWeight = in.weight[i];
+        const bool canTake = itemWeight &gt;= 0 &amp;&amp; static_cast&lt;Int&gt;(cap) &gt;= itemWeight &amp;&amp;
+                              in.value[i] + at(i + 1, cap - static_cast&lt;std::size_t&gt;(itemWeight)) == target;
+        if (canTake) {
+            r.chosen.push_back(static_cast&lt;Int&gt;(i));
+            cap -= static_cast&lt;std::size_t&gt;(itemWeight);
+            target -= in.value[i];
+        }
+    }
+    return r;
+}
+
+json::Value serializeKnapsackResult(const KnapsackResult&amp; r) {
+    json::Value out = json::Value::object();
+    out.set(&quot;value&quot;, json::Value::integer(r.value));
+    json::Value chosen = json::Value::array();
+    for (const Int idx : r.chosen) chosen.push(json::Value::integer(idx));
+    out.set(&quot;chosen&quot;, std::move(chosen));
+    return out;
+}
+
+json::Value run_knapsack_01(const json::Value&amp; input, int repeat, int warmup, std::vector&lt;Int&gt;&amp; ns) {
+    return runTimed&lt;KnapsackInput, KnapsackResult&gt;(input, repeat, warmup, ns, parseKnapsackInput,
+                                                    knapsackBody, serializeKnapsackResult);
+}</code></pre></div><div role="tabpanel" id="panel-fractional-knapsack-rust" aria-labelledby="tab-fractional-knapsack-rust" tabindex="0"><p class="meta codesrc"><code>impl/rust/src/greedy.rs</code> &middot; fractional_knapsack &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/rust/src/greedy.rs#L132">GitHub 원본</a></p><pre><code>pub fn fractional_knapsack(
+    input: &amp;Value,
+    warmup: usize,
+    repeat: usize,
+) -&gt; Result&lt;(Out, Vec&lt;u64&gt;), AlgoError&gt; {
+    let items = crate::common::as_array(get(input, &quot;items&quot;)?)?
+        .iter()
+        .map(|e| {
+            let arr = crate::common::as_array(e)?;
+            if arr.len() != 2 {
+                return Err(AlgoError::Schema(&quot;expected [weight, value] pair&quot;.into()));
+            }
+            Ok((as_i64(&amp;arr[0])?, as_i64(&amp;arr[1])?))
+        })
+        .collect::&lt;Result&lt;Vec&lt;(i64, i64)&gt;, AlgoError&gt;&gt;()?;
+    let capacity = as_i64(get(input, &quot;capacity&quot;)?)?;
+
+    let (value_x1000, ns) = time_repeats(warmup, repeat, || {
+        let mut idx: Vec&lt;usize&gt; = (0..items.len()).collect();
+        // Sort by value/weight descending, cross-multiplied to avoid floats.
+        idx.sort_unstable_by(|&amp;a, &amp;b| {
+            let (wa, va) = items[a];
+            let (wb, vb) = items[b];
+            ((vb as i128) * (wa as i128)).cmp(&amp;((va as i128) * (wb as i128)))
+        });
+        let mut remaining = capacity;
+        let mut total_full: i64 = 0;
+        let mut partial: i64 = 0;
+        for &amp;i in &amp;idx {
+            if remaining &lt;= 0 {
+                break;
+            }
+            let (w, v) = items[i];
+            if w &lt;= remaining {
+                total_full += v * 1000;
+                remaining -= w;
+            } else {
+                partial = ((v as i128) * (remaining as i128) * 1000 / (w as i128)) as i64;
+                break;
+            }
+        }
+        total_full + partial
+    });
+
+    let mut out = Out::new();
+    out.insert(&quot;value_x1000&quot;.into(), Value::from(value_x1000));
+    Ok((out, ns))
+}</code></pre></div><div role="tabpanel" id="panel-fractional-knapsack-python" aria-labelledby="tab-fractional-knapsack-python" tabindex="0"><p class="meta codesrc"><code>impl/python/algos/dp.py</code> &middot; knapsack_01, _knapsack_01 &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/python/algos/dp.py#L178">GitHub 원본</a></p><pre><code>def knapsack_01(payload: dict[str, Any]) -&gt; dict[str, Any]:
+    d = as_dict(payload, &quot;input must be an object&quot;)
+    raw_items = as_list(d.get(&quot;items&quot;), &quot;input.items must be a list&quot;)
+    items: list[tuple[int, int]] = []
+    for it in raw_items:
+        pair = as_list(it, &quot;each item must be [weight, value]&quot;)
+        items.append((as_int(pair[0], &quot;weight must be an int&quot;),
+                       as_int(pair[1], &quot;value must be an int&quot;)))
+    capacity = as_int(d.get(&quot;capacity&quot;), &quot;input.capacity must be an int&quot;)
+    value, chosen = _knapsack_01(items, capacity)
+    return {&quot;value&quot;: value, &quot;chosen&quot;: chosen}
+
+def _knapsack_01(items: list[tuple[int, int]], capacity: int) -&gt; tuple[int, list[int]]:
+    n = len(items)
+    # best[i] holds best[i][w] = max value achievable from items[i:] with capacity w,
+    # for every i (not just the current one) because forward reconstruction below
+    # needs to look up best[i+1][...] for every i in order.
+    best: list[array[int]] = [array(&quot;q&quot;, bytes(8 * (capacity + 1))) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        w_i, v_i = items[i]
+        row, next_row = best[i], best[i + 1]
+        for w in range(capacity + 1):
+            skip = next_row[w]
+            if w_i &lt;= w:
+                take = v_i + next_row[w - w_i]
+                row[w] = take if take &gt; skip else skip
+            else:
+                row[w] = skip
+    chosen: list[int] = []
+    remaining = capacity
+    for i in range(n):
+        w_i, v_i = items[i]
+        current = best[i][remaining]
+        if w_i &lt;= remaining and v_i + best[i + 1][remaining - w_i] == current:
+            chosen.append(i)
+            remaining -= w_i
+    return int(best[0][capacity]), chosen</code></pre></div><div role="tabpanel" id="panel-fractional-knapsack-java" aria-labelledby="tab-fractional-knapsack-java" tabindex="0"><p class="meta codesrc"><code>impl/java/src/Dp.java</code> &middot; prepareKnapsack01, computeKnapsack01 &middot; <a href="https://github.com/sylvanus4/algorithms-polyglot/blob/main/impl/java/src/Dp.java#L291">GitHub 원본</a></p><pre><code>    static Prepared prepareKnapsack01(Object input) {
+        Map&lt;String, Object&gt; in = Json.asObject(input);
+        List&lt;Object&gt; itemsJson = Json.asArray(Json.get(in, &quot;items&quot;));
+        int n = itemsJson.size();
+        long[] weight = new long[n];
+        long[] value = new long[n];
+        for (int i = 0; i &lt; n; i++) {
+            List&lt;Object&gt; pair = Json.asArray(itemsJson.get(i));
+            weight[i] = Json.asLong(pair.get(0));
+            value[i] = Json.asLong(pair.get(1));
+        }
+        long capacity = Json.asLong(Json.get(in, &quot;capacity&quot;));
+        Supplier&lt;Object&gt; body = () -&gt; computeKnapsack01(weight, value, capacity);
+        Function&lt;Object, Object&gt; toOutput = r -&gt; {
+            Object[] res = (Object[]) r;
+            Map&lt;String, Object&gt; out = new LinkedHashMap&lt;&gt;();
+            out.put(&quot;value&quot;, (Long) res[0]);
+            out.put(&quot;chosen&quot;, Json.intArrayToJson((int[]) res[1]));
+            return out;
+        };
+        return new Prepared(body, toOutput);
+    }
+
+    private static Object[] computeKnapsack01(long[] weight, long[] value, long capacity) {
+        int n = weight.length;
+        int cap = (int) capacity;
+        long[][] dp = new long[n + 1][cap + 1];
+        for (int i = n - 1; i &gt;= 0; i--) {
+            int w = (int) weight[i];
+            for (int c = 0; c &lt;= cap; c++) {
+                long skip = dp[i + 1][c];
+                long include = (w &lt;= c) ? value[i] + dp[i + 1][c - w] : Long.MIN_VALUE;
+                dp[i][c] = Math.max(skip, include);
+            }
+        }
+        long best = dp[0][cap];
+        int[] chosen = new int[n];
+        int len = 0;
+        long remainingCap = cap;
+        long remainingVal = best;
+        for (int i = 0; i &lt; n &amp;&amp; remainingVal &gt; 0; i++) {
+            int w = (int) weight[i];
+            if (w &lt;= remainingCap &amp;&amp; value[i] + dp[i + 1][(int) (remainingCap - w)] == remainingVal) {
+                chosen[len++] = i;
+                remainingCap -= w;
+                remainingVal -= value[i];
+            }
+        }
+        return new Object[]{best, Arrays.copyOf(chosen, len)};
+    }</code></pre></div></div></section>
+<section class="section"><h2>직접 풀어보기</h2><div class="prose"><p>저장소의 검증 벡터 <code>fractional-knapsack/edge-zero-capacity</code> 입니다. 먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. 출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div><div class="example"><div><p class="meta">입력</p><pre><code>{
+ &quot;capacity&quot;: 0,
+ &quot;items&quot;: [
+  [
+   5,
+   10
+  ]
+ ]
+}</code></pre></div><details><summary>출력 보기</summary><pre><code>{
+ &quot;value_x1000&quot;: 0
+}</code></pre></details></div></section>
+<section class="section"><h2>입출력 계약</h2><div class="prose wide"><ul><li>input: <code>{"items": [[weight, value], ...], "capacity": int}</code></li><li>output: <code>{"value_x1000": int}</code> — 최대 가치를 <strong>1000배 한 뒤 내림</strong>(부동소수 금지 규칙).</li><li>잰다: 정렬 + 담기</li></ul></div></section>
+
+
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+
+</main>
+<footer>
+  <div class="in">
+    <p>Jeff Erickson, <em>Algorithms</em> (1st ed., 2019) 을 바탕으로 합니다.
+       원저작권 &copy; 2019 Jeff Erickson,
+       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+       원서 본문은 재수록하지 않았고 해설과 구현은 전부 새로 만든 것입니다.
+       저자가 이 프로젝트를 검토하거나 승인한 바 없습니다.</p>
+    <p>저장소 코드는 MIT. <a href="https://github.com/sylvanus4/algorithms-polyglot">GitHub</a></p>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
