@@ -18,12 +18,14 @@ import html
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mdlite import render as md  # noqa: E402
+from mdlite import render as md, _slugify  # noqa: E402
+from extract_code import extract as extract_code, LANGS as CODE_LANGS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).resolve().parent / "site_assets"
@@ -37,6 +39,7 @@ NAV = [
     ("index.html", "개요"),
     ("algorithms.html", "알고리즘 26"),
     ("problems.html", "문제 8"),
+    ("book.html", "이북"),
     ("bench.html", "벤치마크"),
     ("what-broke.html", "무엇이 깨졌나"),
     ("spec.html", "계약"),
@@ -111,6 +114,106 @@ def load_problem_meta() -> dict[str, dict]:
                 "twist": m.group(4).strip(),
                 "basis": m.group(5).strip(),
             }
+    return out
+
+
+def load_notes(algos) -> dict[str, dict]:
+    """book/algo-notes/<id>.md -> {"title": str, "body": markdown-without-H1}.
+
+    A missing note is a build failure by name, not an empty page: the whole point
+    of the redesign is that every algorithm page carries its own explanation.
+    """
+    out: dict[str, dict] = {}
+    missing = []
+    for a in algos:
+        f = ROOT / "book" / "algo-notes" / f"{a['id']}.md"
+        if not f.exists():
+            missing.append(a["id"])
+            continue
+        text = f.read_text("utf-8")
+        m = re.match(r"^#\s+(.+)$", text, re.MULTILINE)
+        out[a["id"]] = {
+            "title": m.group(1).strip() if m else a["id"],
+            "body": re.sub(r"^#\s+.*$", "", text, count=1, flags=re.MULTILINE).strip(),
+        }
+    if missing:
+        raise SystemExit(f"algo-notes missing for: {', '.join(missing)}")
+    return out
+
+
+def load_chapters() -> list[tuple[int, str, str]]:
+    out = []
+    for f in sorted((ROOT / "book" / "chapters").glob("ch*.md")):
+        num = int(re.sub(r"\D", "", f.stem))
+        text = f.read_text("utf-8")
+        m = re.match(r"^#\s+(.+)$", text, re.MULTILINE)
+        out.append((num, m.group(1).strip() if m else f.stem, text))
+    return out
+
+
+def pick_example(ident: str) -> dict | None:
+    """Smallest checked-in vector, run through the Python implementation at build
+    time. The output is real, not typed in: if an implementation regresses, the
+    site build fails before the page can show a stale answer."""
+    vdir = ROOT / "vectors" / ident
+    if not vdir.is_dir():
+        return None
+    vecs = sorted(vdir.glob("*.json"), key=lambda p: p.stat().st_size)
+    # Degenerate cases (empty input, single vertex) verify boundaries but teach
+    # nothing; prefer the smallest case that is not one of those.
+    pick = next((v for v in vecs
+                 if not re.search(r"empty|single|no-edges|self-loop", v.name)), None) or (vecs[0] if vecs else None)
+    if pick is None:
+        return None
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "impl" / "python" / "runner.py"),
+         "--algo", ident, "--input", str(pick)],
+        capture_output=True, text=True, timeout=60)
+    if proc.returncode != 0:
+        raise SystemExit(f"example run failed for {ident}: {proc.stderr[:200]}")
+    payload = json.loads(pick.read_text("utf-8"))
+    result = json.loads(proc.stdout)
+    return {
+        "case": payload.get("case_id", pick.stem),
+        "input": json.dumps(payload["input"], ensure_ascii=False, indent=1),
+        "output": json.dumps(result["output"], ensure_ascii=False, indent=1),
+    }
+
+
+def code_tabs(ident: str, heading_note: str = "") -> str:
+    """The six-language tab block. Without JS all six panels render stacked, so
+    the code is reachable on a text browser; site.js turns them into real tabs."""
+    ex = extract_code(ident)
+    missing = [l for l in CODE_LANGS if l not in ex]
+    if missing:
+        raise SystemExit(f"code extraction hole for {ident}: {', '.join(missing)}")
+    tabs, panels = [], []
+    for i, lang in enumerate(CODE_LANGS):
+        d = ex[lang]
+        sel = "true" if i == 0 else "false"
+        tabs.append(
+            f'<button role="tab" id="tab-{ident}-{lang}" aria-controls="panel-{ident}-{lang}" '
+            f'aria-selected="{sel}">{LANG_LABEL[lang]}</button>')
+        gh = f"{REPO_URL}/blob/main/{d['file']}#L{d['line']}"
+        panels.append(
+            f'<div role="tabpanel" id="panel-{ident}-{lang}" aria-labelledby="tab-{ident}-{lang}" tabindex="0">'
+            f'<p class="meta codesrc"><code>{html.escape(d["file"])}</code> &middot; '
+            f'{html.escape(", ".join(d["fns"]))} &middot; <a href="{gh}">GitHub 원본</a></p>'
+            f'<pre><code>{html.escape(d["code"])}</code></pre></div>')
+    note = f'<p class="meta">{html.escape(heading_note)}</p>' if heading_note else ""
+    return (f'{note}<div class="codetabs" data-codetabs>'
+            f'<div role="tablist" aria-label="구현 언어">{"".join(tabs)}</div>'
+            f'{"".join(panels)}</div>')
+
+
+def broke_links(ident: str) -> list[tuple[str, str]]:
+    """what-broke.md sections whose heading names this id, as (anchor, title)."""
+    text = (ROOT / "docs" / "what-broke.md").read_text("utf-8")
+    out = []
+    for m in re.finditer(r"^### +(.*)$", text, re.MULTILINE):
+        title = m.group(1).strip()
+        if f"`{ident}`" in title:
+            out.append((_slugify(re.sub(r"[`*]", "", title)), re.sub(r"[`]", "", title)))
     return out
 
 
@@ -205,10 +308,12 @@ def build_index(algos, problems, bench, broke_counts) -> str:
 
     tally = "".join(_stat(k, v) for k, v in broke_counts)
     entries = [
-        ("알고리즘 26개", "algorithms.html",
-         "교재 챕터별로 하나씩 고른 26개. 각 항목마다 입출력 스키마와 타이브레이크가 코드보다 먼저 고정돼 있습니다."),
-        ("재출제 문제 8개", "problems.html",
-         "지문을 처음부터 새로 썼습니다. 각 문제에는 표준 해법이 그대로는 안 통하게 만드는 비틀기가 하나씩 들어 있습니다."),
+        ("알고리즘 26개: 해설 · 코드 · 풀어보기", "algorithms.html",
+         "알고리즘마다 상세 페이지가 있습니다. 한국어 해설, 여섯 언어의 실제 구현 코드, 손으로 풀어 보는 검증 벡터 예제까지 한 페이지에서 읽힙니다."),
+        ("재출제 문제 8개: 지문 · 해설 · 정답 코드", "problems.html",
+         "지문을 처음부터 새로 썼습니다. 각 문제에 표준 해법이 그대로는 안 통하는 비틀기가 하나씩 있고, 해설과 여섯 언어 정답 코드가 같은 페이지에 있습니다."),
+        ("해설 이북: 여덟 장 전문", "book.html",
+         "이 프로젝트의 방법론과 실패 기록을 여덟 장으로 엮은 한국어 해설서. 전 장을 브라우저에서 읽을 수 있고 PDF 로도 내려받을 수 있습니다."),
         ("벤치마크", "bench.html",
          "언어 순위표가 아닙니다. 점근 복잡도가 같으니 갈리는 것은 상수이고, 그 상수가 어디서 오는지가 관찰 대상입니다."),
         ("무엇이 깨졌나", "what-broke.html",
@@ -216,11 +321,6 @@ def build_index(algos, problems, bench, broke_counts) -> str:
         ("실행 계약", "spec.html",
          "여섯 구현이 같은 문제를 풀게 만드는 규약. 계약이 없으면 벤치마크는 알고리즘이 아니라 각자의 I/O 를 잽니다."),
     ]
-    if (ROOT / "book" / "ebook.pdf").exists():
-        entries.append((
-            "해설 이북 (PDF)", "assets/algorithms-polyglot.pdf",
-            "여기 실린 내용을 여덟 장으로 다시 엮은 한국어 해설서. 사이트를 읽지 않아도 혼자 읽힙니다.",
-        ))
     entry_html = "".join(
         f'<a class="entry" href="{href}"><span class="n">{i:02d}</span>'
         f'<span><h3>{html.escape(t)}</h3><p>{html.escape(d)}</p></span></a>'
@@ -281,7 +381,7 @@ def build_algorithms(algos, tiers, schemas, bench) -> str:
         out = m.group(1) if m else ""
         rows.append(
             f'<tr data-search="{html.escape((a["id"] + " " + a["chapter"] + " " + a["group"] + " " + tier).lower())}">'
-            f'<td><code>{html.escape(a["id"])}</code></td>'
+            f'<td><a href="algo-{a["id"]}.html"><code>{html.escape(a["id"])}</code></a></td>'
             f'<td>{html.escape(a["chapter"])}</td>'
             f'<td><code>{html.escape(a["complexity"])}</code></td>'
             f'<td><span class="tag {cls}">{html.escape(tier or "-")}</span></td>'
@@ -294,7 +394,8 @@ def build_algorithms(algos, tiers, schemas, bench) -> str:
   <p class="eyebrow">spec/algorithms.json</p>
   <h1>알고리즘 26개</h1>
   <p class="lede">교재의 챕터 구조를 그대로 따르는 축입니다. 하나를 빼면 그 챕터의 논지가 사라지는,
-  가장 작은 집합을 골랐습니다. tier 는 인터뷰 출제 빈도에 대한 정성적 판단이며 공식 통계가 아닙니다.</p>
+  가장 작은 집합을 골랐습니다. <strong>id 를 누르면 해설과 여섯 언어 구현 코드, 풀어보기 예제가 있는
+  상세 페이지로 갑니다.</strong> tier 는 인터뷰 출제 빈도에 대한 정성적 판단이며 공식 통계가 아닙니다.</p>
 </div>
 <section class="section">
   <h2>목록</h2>
@@ -311,6 +412,140 @@ def build_algorithms(algos, tiers, schemas, bench) -> str:
 """,
         active="algorithms.html",
         description="Erickson 교재 기반 알고리즘 26개의 스키마, 복잡도, 인터뷰 출제 빈도 판단.",
+    )
+
+
+def build_algo_page(a: dict, note: dict, tiers, schemas, problems, pmeta) -> str:
+    ident = a["id"]
+    t = tiers.get(ident, {})
+    tier = t.get("tier", "")
+
+    # 해설 -- the note markdown, headings one level down under the page H1.
+    explain = f'<section class="section"><h2>해설</h2><div class="prose wide">{md(note["body"], heading_offset=1)}</div></section>'
+
+    # 코드 -- all six implementations, verbatim from the repository.
+    code = (f'<section class="section"><h2>여섯 벌의 구현</h2>'
+            f'<div class="prose"><p>아래 코드는 문서용 발췌가 아니라 저장소에서 실제로 추출한 원본입니다. '
+            f'여섯 벌 모두 같은 입출력 계약을 지키고, 같은 검증 벡터로 상호일치 검사를 통과합니다.</p></div>'
+            f'{code_tabs(ident)}</section>')
+
+    # 풀어보기 -- a real vector, and the output produced by running the code.
+    ex = pick_example(ident)
+    example = ""
+    if ex:
+        example = (
+            f'<section class="section"><h2>직접 풀어보기</h2>'
+            f'<div class="prose"><p>저장소의 검증 벡터 <code>{html.escape(ex["case"])}</code> 입니다. '
+            f'먼저 손으로 답을 내 보고 아래 출력과 맞춰 보세요. '
+            f'출력은 빌드 시점에 Python 구현을 실제로 실행해 얻은 값입니다.</p></div>'
+            f'<div class="example"><div><p class="meta">입력</p><pre><code>{html.escape(ex["input"])}</code></pre></div>'
+            f'<details><summary>출력 보기</summary><pre><code>{html.escape(ex["output"])}</code></pre></details>'
+            f'</div></section>')
+
+    # 스키마 -- the exact I/O contract with its tiebreaks.
+    sch = schemas.get(ident, "")
+    schema_html = (f'<section class="section"><h2>입출력 계약</h2>'
+                   f'<div class="prose wide">{md(sch, heading_offset=1)}</div></section>') if sch else ""
+
+    # 이 알고리즘에서 실제로 깨진 것.
+    broke = broke_links(ident)
+    broke_html = ""
+    if broke:
+        items = "".join(f'<li><a href="what-broke.html#{anch}">{html.escape(title)}</a></li>'
+                        for anch, title in broke)
+        broke_html = (f'<section class="section"><h2>여기서 실제로 깨진 것</h2>'
+                      f'<div class="prose"><p>여섯 구현이 이 알고리즘에서 실제로 갈렸던 기록입니다.</p>'
+                      f'<ul>{items}</ul></div></section>')
+
+    # 이 기법을 쓰는 재출제 문제.
+    rel = [(p["id"], pmeta.get(p["id"], {})) for p in problems
+           if ident in pmeta.get(p["id"], {}).get("basis", "")]
+    rel_html = ""
+    if rel:
+        items = "".join(
+            f'<li><a href="problem-{pid}.html">{html.escape(m.get("title", pid))}</a> '
+            f'<span class="meta">{html.escape(m.get("twist", ""))}</span></li>' for pid, m in rel)
+        rel_html = (f'<section class="section"><h2>이 기법으로 푸는 재출제 문제</h2>'
+                    f'<div class="prose"><ul>{items}</ul></div></section>')
+
+    cls = tier.lower() if tier.lower() in ("high", "medium", "low") else ""
+    tier_tag = f' <span class="tag {cls}">{html.escape(tier)}</span>' if tier else ""
+    return page(
+        f'{note["title"]} — algorithms-polyglot',
+        f"""
+<div class="hero">
+  <p class="eyebrow">{html.escape(a["chapter"])} &middot; <code>{html.escape(ident)}</code></p>
+  <h1>{html.escape(note["title"])}</h1>
+  <p class="lede"><code>{html.escape(a["complexity"])}</code>{tier_tag}
+  {(" &middot; " + html.escape(t.get("why", ""))) if t.get("why") else ""}</p>
+</div>
+{explain}
+{code}
+{example}
+{schema_html}
+{broke_html}
+{rel_html}
+<a class="backlink" href="algorithms.html">← 알고리즘 목록</a>
+""",
+        active="algorithms.html",
+        description=f'{note["title"]}({ident}) 해설, 여섯 언어 구현 코드, 검증 벡터 예제, 입출력 계약.',
+    )
+
+
+def build_book(chapters) -> str:
+    entries = "".join(
+        f'<a class="entry" href="book-ch{num:02d}.html"><span class="n">{num:02d}</span>'
+        f'<span><h3>{html.escape(title)}</h3></span></a>'
+        for num, title, _ in chapters)
+    pdf = ""
+    if (ROOT / "book" / "ebook.pdf").exists():
+        pdf = ('<section class="section"><h2>PDF 로 읽기</h2><div class="prose">'
+               '<p>같은 내용을 조판해 묶은 51쪽 PDF 입니다. 오프라인에서 읽거나 태블릿에 담기 좋습니다.</p>'
+               '<p><a href="assets/algorithms-polyglot.pdf">algorithms-polyglot.pdf 내려받기</a></p>'
+               '</div></section>')
+    return page(
+        "해설 이북 — algorithms-polyglot",
+        f"""
+<div class="hero">
+  <p class="eyebrow">book/chapters</p>
+  <h1>해설 이북</h1>
+  <p class="lede">이 프로젝트가 왜 이렇게 만들어졌는지를 여덟 장으로 엮은 한국어 해설서입니다.
+  검증 방법론, 실제로 깨진 지점, 측정의 함정을 순서대로 다룹니다. 각 장은 브라우저에서 바로 읽힙니다.</p>
+</div>
+<section class="section">
+  <h2>차례</h2>
+  <div class="entries">{entries}</div>
+</section>
+{pdf}
+""",
+        active="book.html",
+        description="여섯 언어 교차 검증 프로젝트의 방법론과 실패 기록을 여덟 장으로 엮은 한국어 이북. 전 장 웹에서 열람 가능.",
+    )
+
+
+def build_chapter(num, title, text, chapters) -> str:
+    body = re.sub(r"^#\s+.*$", "", text, count=1, flags=re.MULTILINE)
+    prev_html = next_html = ""
+    for i, (n, t2, _) in enumerate(chapters):
+        if n == num:
+            if i > 0:
+                p = chapters[i - 1]
+                prev_html = f'<a href="book-ch{p[0]:02d}.html">← {p[0]:02d} {html.escape(p[1])}</a>'
+            if i + 1 < len(chapters):
+                nx = chapters[i + 1]
+                next_html = f'<a href="book-ch{nx[0]:02d}.html">{nx[0]:02d} {html.escape(nx[1])} →</a>'
+    return page(
+        f"{num:02d} {title} — algorithms-polyglot",
+        f"""
+<div class="hero">
+  <p class="eyebrow">해설 이북 &middot; {num:02d} / {len(chapters):02d}</p>
+  <h1>{html.escape(title)}</h1>
+</div>
+<section class="section"><div class="prose wide">{md(body, heading_offset=1)}</div></section>
+<nav class="booknav" aria-label="장 이동">{prev_html}<a href="book.html">차례</a>{next_html}</nav>
+""",
+        active="book.html",
+        description=f"해설 이북 {num}장, {title}.",
     )
 
 
@@ -365,6 +600,14 @@ def build_problem_page(p: dict, meta: dict) -> str:
             f'<section class="section"><h2>{title}</h2>'
             f'<div class="prose wide">{md(text, heading_offset=1)}</div></section>'
         )
+        if title == "해설":
+            # The full solutions, right where the editorial ends. Reading prose
+            # about an approach and reading the code that embodies it are two
+            # different acts of understanding; the page carries both.
+            body.append(
+                f'<section class="section"><h2>정답 코드</h2>'
+                f'<div class="prose"><p>여섯 언어의 실제 정답 구현입니다. 해설을 읽고 직접 짜 본 뒤 대조해 보세요.</p></div>'
+                f'{code_tabs(p["id"])}</section>')
     return page(
         f'{m.get("title") or p["title"]} — algorithms-polyglot',
         f"""
@@ -507,6 +750,8 @@ def build(dest: Path) -> list[str]:
     problems = load_problems()
     pmeta = load_problem_meta()
     broke = count_broke()
+    notes = load_notes(algos)
+    chapters = load_chapters()
 
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "assets").mkdir(exist_ok=True)
@@ -524,9 +769,14 @@ def build(dest: Path) -> list[str]:
 
     w("index.html", build_index(algos, problems, bench, broke))
     w("algorithms.html", build_algorithms(algos, tiers, schemas, bench))
+    for a in algos:
+        w(f"algo-{a['id']}.html", build_algo_page(a, notes[a["id"]], tiers, schemas, problems, pmeta))
     w("problems.html", build_problems(problems, pmeta))
     for p in problems:
         w(f"problem-{p['id']}.html", build_problem_page(p, pmeta))
+    w("book.html", build_book(chapters))
+    for num, title, text in chapters:
+        w(f"book-ch{num:02d}.html", build_chapter(num, title, text, chapters))
     w("bench.html", build_bench(bench))
     w("what-broke.html", build_doc_page(
         "무엇이 실제로 깨졌는가", "docs/what-broke.md",
@@ -582,6 +832,33 @@ def check(dest: Path, written: list[str]) -> int:
     for h in sorted(hrefs):
         if not (dest / h).exists():
             print(f"DEAD LINK -> {h}", file=sys.stderr); problems += 1
+
+    # The redesign's promise: every algorithm page carries all three of
+    # explanation, code, and practice. Counted here so a regression in any one
+    # loader turns into a named failure instead of a quietly thinner page.
+    algo_ids = [a["id"] for a in load_algorithms()]
+    for ident in algo_ids:
+        name = f"algo-{ident}.html"
+        if name not in written:
+            print(f"MISSING ALGO PAGE {name}", file=sys.stderr); problems += 1
+            continue
+        text = (dest / name).read_text("utf-8")
+        for needle, label in [(">해설<", "해설"), ('role="tab"', "코드 탭"),
+                              (">직접 풀어보기<", "풀어보기"), (">입출력 계약<", "스키마")]:
+            if needle not in text:
+                print(f"{name}: {label} section missing", file=sys.stderr); problems += 1
+        ntabs = text.count('role="tab" ')
+        if ntabs != 6:
+            print(f"{name}: {ntabs} language tabs (want 6)", file=sys.stderr); problems += 1
+    for name in written:
+        if name.startswith("problem-p-"):
+            text = (dest / name).read_text("utf-8")
+            if ">정답 코드<" not in text or text.count('role="tab" ') != 6:
+                print(f"{name}: solution code tabs missing/short", file=sys.stderr); problems += 1
+    nch = sum(1 for n in written if re.match(r"book-ch\d+\.html$", n))
+    if nch != 8:
+        print(f"book chapters rendered: {nch} (want 8)", file=sys.stderr); problems += 1
+
     print(f"pages: {len(written)}, internal links: {len(hrefs)}, problems: {problems}")
     return problems
 

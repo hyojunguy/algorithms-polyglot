@@ -333,3 +333,39 @@ footer p { margin: 0; max-width: 60ch; }
 .meta { font-family: var(--mono); font-size: var(--text-xs); color: var(--ink-3); letter-spacing: 0.04em; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--gutter); }
 .backlink { display: inline-block; margin: 2rem 0 0; font-family: var(--mono); font-size: var(--text-sm); }
+
+/* --------------------------------------------------------------- code tabs -- */
+
+.codetabs [role="tablist"] { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: -1px; }
+.codetabs [role="tab"] {
+  font-family: var(--mono); font-size: var(--text-xs); letter-spacing: 0.03em;
+  background: var(--paper-2); color: var(--ink-2);
+  border: 1px solid var(--rule); border-bottom-color: var(--rule);
+  border-radius: 4px 4px 0 0; padding: 0.45rem 0.9rem; min-height: 44px; cursor: pointer;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.codetabs [role="tab"]:hover { color: var(--ink); }
+.codetabs [role="tab"][aria-selected="true"] {
+  background: var(--paper); color: var(--ink); font-weight: 600;
+  border-bottom-color: var(--paper); position: relative; z-index: 1;
+}
+.codetabs [role="tabpanel"] { border: 1px solid var(--rule); border-radius: 0 4px 4px 4px; padding: 0.4rem 1rem 0.9rem; background: var(--paper); }
+.codetabs [role="tabpanel"] pre { border: 0; border-left: 2px solid var(--rule); border-radius: 0; margin: 0; max-height: 34rem; overflow: auto; }
+.codetabs [role="tabpanel"][hidden] { display: none; }
+/* Before JS runs, stacked panels need a label so six code blocks don't blur together. */
+.codetabs:not(.js) [role="tab"] { pointer-events: none; }
+.codesrc { margin: 0.6rem 0; }
+
+/* ----------------------------------------------------------------- example -- */
+
+.example { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; max-width: 60rem; }
+.example pre { margin: 0.4rem 0 0; max-height: 22rem; }
+.example details summary {
+  cursor: pointer; font-family: var(--mono); font-size: var(--text-xs);
+  letter-spacing: 0.04em; color: var(--link); padding: 0.4rem 0; min-height: 44px; display: flex; align-items: center;
+}
+.example .meta { margin: 0.4rem 0 0; }
+
+/* ----------------------------------------------------------------- booknav -- */
+
+.booknav { display: flex; gap: 1.4rem; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 1.6rem; margin-top: 1rem; font-family: var(--mono); font-size: var(--text-sm); }
