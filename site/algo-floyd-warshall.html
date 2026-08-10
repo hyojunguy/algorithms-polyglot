@@ -31,7 +31,7 @@
   <p class="lede"><code>O(V^3)</code> <span class="tag medium">MEDIUM</span>
    &middot; Find the City With the Smallest Number of Neighbors at a Threshold Distance(LC1334), Evaluate Division(LC399, multi-source 변형). &quot;모든 쌍 최단경로 또는 조밀 그래프·음수간선일 때 선호&quot;라는 설명이 여러 소스에서 일치.</p>
 </div>
-
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/floyd-warshall-kids.jpg" aria-label="플로이드-워셜 알고리즘 쉽게 보기 영상"><source src="assets/edu/floyd-warshall-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/floyd-warshall-uni.jpg" aria-label="플로이드-워셜 알고리즘 깊게 보기 영상"><source src="assets/edu/floyd-warshall-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>그래프에 있는 모든 정점 쌍 사이의 최단 거리를 한 번에 계산합니다. 출발점 하나를 정해 최단 거리를 구하는 다익스트라나 벨만-포드와 달리, 모든 정점을 출발점이자 도착점으로 삼아 전체 거리 행렬을 채웁니다. 정점 수가 그리 크지 않은 그래프에서 임의의 두 지점 사이 거리를 반복 조회해야 하거나, 경로 재구성이 필요한 라우팅 테이블을 미리 만들어 두고 싶을 때 적합합니다. 음수 가중치도 허용하지만 음의 사이클이 있으면 값이 발산하므로 별도로 검출해야 합니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

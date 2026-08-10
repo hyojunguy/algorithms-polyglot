@@ -31,7 +31,7 @@
   <p class="lede"><code>O(n log n)</code> <span class="tag low">LOW</span>
    &middot; Huffman 인코딩 트리 구축 자체가 Amazon·Google 온사이트에서 출제된 사례가 검색됨(jointaro, LeetCode discuss). 다만 사례 수가 적고, 힙/그리디를 테스트하고 싶을 때는 Task Scheduler(LC621)·Meeting Rooms류를 더 자주 씀 — huffman 원형은 상대적으로 드묾.</p>
 </div>
-
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/huffman-kids.jpg" aria-label="허프만 부호 쉽게 보기 영상"><source src="assets/edu/huffman-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/huffman-uni.jpg" aria-label="허프만 부호 깊게 보기 영상"><source src="assets/edu/huffman-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>허프만 부호화는 문자마다 등장 빈도가 다른 데이터를 압축할 때, 자주 나오는 문자에는 짧은 이진 코드를, 드물게 나오는 문자에는 긴 이진 코드를 배정해 전체 인코딩 길이를 최소화하는 알고리즘입니다. 결과로 만들어지는 코드는 접두어 코드라서 어떤 코드도 다른 코드의 접두사가 되지 않으며, 그 덕분에 구분자 없이 이어 붙여도 디코딩이 모호해지지 않습니다. 텍스트 압축, 이미지 포맷, 네트워크 프로토콜 등 다양한 곳에서 실제로 쓰이는 실전형 그리디 알고리즘입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

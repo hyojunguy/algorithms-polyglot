@@ -31,7 +31,7 @@
   <p class="lede"><code>O(E log E)</code> <span class="tag medium">MEDIUM</span>
    &middot; Min Cost to Connect All Points(LC1584) — Kruskal/Prim 둘 다로 풀이 가능한 대표 문제로 다수 소스에 인용. Connecting Cities With Minimum Cost(LC1135). Union-Find(아래 갭 목록 참고)와 항상 짝을 이뤄 출제됨.</p>
 </div>
-
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/kruskal-kids.jpg" aria-label="크루스칼 알고리즘 (합집합-찾기) 쉽게 보기 영상"><source src="assets/edu/kruskal-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/kruskal-uni.jpg" aria-label="크루스칼 알고리즘 (합집합-찾기) 깊게 보기 영상"><source src="assets/edu/kruskal-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>가중치가 있는 무방향 연결 그래프에서 모든 정점을 연결하면서 간선 가중치의 합이 최소가 되는 부분 그래프, 즉 최소 신장 트리를 찾습니다. 네트워크 배선 비용 최소화, 도로망을 최소 비용으로 전부 연결하는 문제, 클러스터링에서 계층 구조를 만드는 밑작업처럼 정점 전체를 최소 비용으로 하나로 묶어야 하는 상황에 쓰입니다. 그래프가 연결되어 있지 않다면 결과는 신장 트리가 아니라 최소 신장 숲이 됩니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>
