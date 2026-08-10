@@ -31,7 +31,7 @@
   <p class="lede"><code>O(n log n)</code> <span class="tag low">LOW</span>
    &middot; 분할 가능한 아이템을 다루는 LeetCode 문제가 사실상 없음(배열 기반 문제 특성상 &quot;쪼갤 수 있는 아이템&quot;이 자연스럽지 않음). Exchange argument 증명 교육용으로는 GeeksforGeeks 등에서 &quot;널리 다뤄진다&quot;는 언급이 있으나, 이는 코스/교과서 인용이지 실제 면접 출제 근거는 아님 — 일화적 근거만 있고 뒷받침 자료가 약함.</p>
 </div>
-
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/fractional-knapsack-kids.jpg" aria-label="분할 가능 배낭 문제 쉽게 보기 영상"><source src="assets/edu/fractional-knapsack-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/fractional-knapsack-uni.jpg" aria-label="분할 가능 배낭 문제 깊게 보기 영상"><source src="assets/edu/fractional-knapsack-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>정해진 무게 한도를 가진 배낭에 여러 물건을 담아 가치의 총합을 최대화하는 문제이되, 0/1 배낭 문제와 달리 물건을 통째로 담거나 포기하는 것이 아니라 원하는 비율만큼 잘라서 담을 수 있다는 조건이 붙습니다. 금가루, 곡물, 액체처럼 실제로 나눌 수 있는 자원을 다룰 때의 배분 문제를 모델링하며, 그리디 전략만으로 정확한 최적해를 구할 수 있는 몇 안 되는 배낭 문제 변형입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

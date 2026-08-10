@@ -31,7 +31,7 @@
   <p class="lede"><code>O(V E^2)</code> <span class="tag low">LOW</span>
    &middot; &quot;표준 그래프 순회·최단경로 알고리즘보다 더 고급이고 훨씬 드물게 테스트된다&quot;는 평가(LeetCode discuss 다수 일치). Bipartite Matching류 문제가 이론적으로 flow와 연결되나 실제로는 backtracking/그리디로 더 자주 풀림.</p>
 </div>
-
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/edmonds-karp-kids.jpg" aria-label="에드몬즈-카프 알고리즘 (BFS 증가 경로 최대 유량) 쉽게 보기 영상"><source src="assets/edu/edmonds-karp-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/edmonds-karp-uni.jpg" aria-label="에드몬즈-카프 알고리즘 (BFS 증가 경로 최대 유량) 깊게 보기 영상"><source src="assets/edu/edmonds-karp-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>방향 그래프에서 각 간선에 용량이 정해져 있을 때, 하나의 소스 정점에서 하나의 싱크 정점까지 흘려보낼 수 있는 최대 유량을 계산합니다. 파이프망의 최대 처리량, 통신 네트워크의 최대 대역폭, 이분 매칭을 유량 문제로 변환한 경우처럼 용량 제약 아래에서 흐름의 최댓값을 구해야 하는 문제 전반에 적용됩니다. 포드-풀커슨 방법의 한 구현체로, 증가 경로를 찾을 때 반드시 너비 우선 탐색을 쓴다는 점이 특징입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

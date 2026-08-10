@@ -31,7 +31,7 @@
   <p class="lede"><code>O(V+E)</code> <span class="tag low">LOW</span>
    &middot; LeetCode에 SCC를 직접 묻는 정형 문제가 없음. Critical Connections in a Network(LC1192, bridge-finding)가 Tarjan 계열 DFS-low-link 아이디어를 쓰지만 SCC 자체는 아님 — 경쟁 프로그래밍(Codeforces류)에서는 흔하지만 인터뷰에서는 드묾.</p>
 </div>
-
+<section class="section"><h2>영상으로 보기</h2><div class="prose"><p>같은 알고리즘을 두 눈높이로 만든 교육 영상입니다. 화면은 생성 모델이 그렸고, 내레이션과 자막의 사실은 코드와 감수를 거쳤습니다.</p></div><div class="eduvids"><figure class="eduvid"><figcaption><strong>쉽게 보기</strong> · 일상 비유 하나로 처음부터 끝까지, 초등학생 눈높이.</figcaption><video controls preload="none" playsinline poster="assets/edu/scc-tarjan-kids.jpg" aria-label="강연결요소(타잔 알고리즘) 쉽게 보기 영상"><source src="assets/edu/scc-tarjan-kids.mp4" type="video/mp4"></video></figure><figure class="eduvid"><figcaption><strong>깊게 보기</strong> · 정의와 불변식, 복잡도 논증과 구현 함정까지.</figcaption><video controls preload="none" playsinline poster="assets/edu/scc-tarjan-uni.jpg" aria-label="강연결요소(타잔 알고리즘) 깊게 보기 영상"><source src="assets/edu/scc-tarjan-uni.mp4" type="video/mp4"></video></figure></div></section>
 <section class="section"><h2>해설</h2><div class="prose wide"><h3 id="무엇을-푸나">무엇을 푸나</h3>
 <p>강연결요소란 방향 그래프에서 임의의 두 정점 사이에 양방향으로 도달 가능한 경로가 존재하는 정점들의 최대 집합을 말합니다. 타잔 알고리즘은 이러한 강연결요소들을 단 한 번의 깊이 우선 탐색만으로 모두 찾아내는 방법으로, 소프트웨어 모듈 간 순환 의존성 탐지, 웹 페이지 링크 구조 분석, 회로의 되먹임 루프 탐지처럼 방향 그래프 안에 숨어 있는 순환 구조를 찾아야 하는 문제에 쓰입니다.</p>
 <h3 id="어떻게-동작하나">어떻게 동작하나</h3>

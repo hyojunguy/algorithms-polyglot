@@ -379,9 +379,11 @@ def build_algorithms(algos, tiers, schemas, bench) -> str:
         sch = schemas.get(a["id"], "")
         m = re.search(r"^- output: (.+)$", sch, re.MULTILINE)
         out = m.group(1) if m else ""
+        has_video = (ROOT / "assets_edu_stage" / f'{a["id"]}-kids.mp4').exists()
+        vid_mark = ' <span class="meta" title="교육 영상 2편">▶</span>' if has_video else ""
         rows.append(
             f'<tr data-search="{html.escape((a["id"] + " " + a["chapter"] + " " + a["group"] + " " + tier).lower())}">'
-            f'<td><a href="algo-{a["id"]}.html"><code>{html.escape(a["id"])}</code></a></td>'
+            f'<td><a href="algo-{a["id"]}.html"><code>{html.escape(a["id"])}</code></a>{vid_mark}</td>'
             f'<td>{html.escape(a["chapter"])}</td>'
             f'<td><code>{html.escape(a["complexity"])}</code></td>'
             f'<td><span class="tag {cls}">{html.escape(tier or "-")}</span></td>'
